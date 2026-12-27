@@ -5,6 +5,8 @@
 *.pdb
 *.zip
 .xtr-build-*/
+/linux/bin/
+/linux/obj/
 __pycache__/
 *.py[cod]
 .venv/
