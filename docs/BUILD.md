@@ -128,3 +128,7 @@ outputs because an open file handle does not prevent replacement by name.
 
 This build covers the CLI and worker. The Windows installer, Olex2 bridge and
 external mask tools are outside the scope of the Linux build.
+
+## Portable targets and installers
+
+The [portable build](../source/README.md) assembles separate x64 and Linux ARM64 trees outside the original Windows project. The portable variant includes CUDA 12 cuBLAS support for native FP64 and embedded targets for older GPUs. The [installer builders](../packaging/README.md) package the resulting archives with hardware and version reporting. The minimal Linux build above remains available without the portable packaging toolchain.
