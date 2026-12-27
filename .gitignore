@@ -4,6 +4,8 @@
 *.cubin
 *.pdb
 *.zip
+*.deb
+/archives/
 .xtr-build-*/
 __pycache__/
 *.py[cod]

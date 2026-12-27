@@ -15,3 +15,7 @@ source/*/platform/xtr text eol=lf
 source/*/platform/*.cmd text eol=lf
 source/*/licenses/* -text
 source/*/linux/global.json text eol=lf
+*.sh text eol=lf
+*.nsi text eol=lf
+*.c text eol=lf
+*.h text eol=lf

@@ -2,13 +2,19 @@
 
 [简体中文](README.md) · **English** · [Pre-release and checksums](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
 
-An independent fork of [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) for full-matrix least-squares refinement of single-crystal structures. It runs on Windows and Linux, supports native FP64 on older NVIDIA GPUs and defaults to CPU FP64 when no usable NVIDIA GPU is found.
+An experimental fork of [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) for full-matrix least-squares refinement of single-crystal structures. It runs on Windows and Linux, supports native FP64 on older NVIDIA GPUs and defaults to CPU FP64 when no usable NVIDIA GPU is found.
 
 ## Download and run
 
-[Windows x64](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-windows-x64.zip) · [Linux x64](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-linux-x64.tar.gz) · [Linux ARM64](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-linux-arm64.tar.gz)
+| Host | Installer | Portable |
+|---|---|---|
+| Windows x64 | [EXE](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-Portable-3.1-Setup-x64.exe) | [ZIP](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-windows-x64.zip) |
+| Linux x64 | [DEB](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/xtalrefine-portable_3.1-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-linux-x64.tar.gz) |
+| Linux ARM64 | [DEB](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/xtalrefine-portable_3.1-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-linux-arm64.tar.gz) |
 
-Extract the entire archive. Run `.\xtr.cmd --doctor` on Windows or `./xtr --doctor` on Linux. For an optional installation, use `Setup.cmd` or `./install.sh`. Each package includes .NET 8. Native GPU FP64 also requires CUDA 12 cuBLAS and cuBLASLt.
+[Setup](packaging/README.md) reports the build, CPU and detected GPU. Open **XtalRefine CLI** from the Windows Start menu and run `XtalRefine.exe --doctor`. On Debian or Ubuntu, install with `sudo apt install ./xtalrefine-portable_3.1-1_$(dpkg --print-architecture).deb`, then run `xtalrefine --doctor`.
+
+Native GPU FP64 needs CUDA 12 cuBLAS and cuBLASLt. If missing, use `--backend cpu`. The packages include .NET 8.
 
 ## Our measurements
 
@@ -28,6 +34,6 @@ We measured the earlier `gpu-study.2` build and Linux SHELXL 2025/1. Each row co
 
 † XtalRefine reached the cycle limit without converging. CPUs varied by host and parameter counts differed for some models. These single-run timings do not establish numerical equivalence. [Hosts, measurements and methods](bench/history/README.md)
 
-**3.1 validation**  On Linux x64, the CPU backend matched the upstream CPU reference byte for byte in the parameter CSV, cycle CSV and RES for three synthetic cases over 20 updates each. ARM64 checks ran under QEMU. This release still needs physical GPU testing.
+**3.1 validation**  On Linux x64, the CPU backend matched the upstream CPU reference byte for byte in the parameter CSV, cycle CSV and RES for three synthetic cases over 20 updates each. ARM64 checks ran under QEMU. A GTX 1660 Ti was detected as sm_75. GPU arithmetic still needs validation with cuBLAS available.
 
 [Usage](source/common/platform/PACKAGE.md) · [Build](source/README.md) · [All benchmarks](bench/README.md) · [Upstream guide](UPSTREAM.md) · [MIT license](LICENSE.txt)

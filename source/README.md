@@ -40,13 +40,18 @@ python3 platform/test_package.py dist/XtalRefine-portable-3.1-linux-arm64
 
 Run the last command on AArch64 or append `--qemu /path/to/qemu-aarch64-static --sysroot /path/to/aarch64-sysroot` for CPU checks on x86-64. The optional `--gpu` checks require native hardware.
 
+## Native installers
+
+The [installer sources](../packaging/README.md) include a Windows x64 setup wizard and Debian packages for amd64 and arm64. They report the build and detected CPU and GPU models. Package installation does not download drivers or cuBLAS. The builders verify the exact portable archives they consume.
+
 ## Validation and provenance
 
 | Platform | Checks for portable 3.1 |
 |---|---|
 | Linux x64 | Package checks, install and reinstall, CPU fallback, worker recovery, strict GPU errors and 27 simulated discovery cases. Three synthetic 20-update runs matched the upstream CPU reference in the RES, parameters and cycle records. |
-| Windows x64 | With GPU access hidden, the packaged launcher passed version, manifest and CPU solver checks. An explicit GPU check failed as expected. Installation and physical GPU execution remain unverified. |
+| Windows x64 | Windows 10 x64 passed silent installation, 211 manifest checks, the Start menu and version checks, overwrite protection, uninstallation and preservation of an extra user file. With the GPU hidden, the automatic and explicit CPU paths gave identical RES, cycle and parameter files on the two-cycle twin example. A forced GPU run failed as expected. |
 | Linux ARM64 | Under QEMU, manifest, CPU diagnostics, installation, repeat installation, strict GPU failure and a two-cycle twin refinement passed. Native ARM64 execution remains unverified. |
-| CUDA | Compiled 11 x64 targets and 13 ARM64 targets. The current packages still need physical GPU validation. The [historical timings](../bench/README.md) use earlier builds. |
+| DEB | Isolated install, reinstall, removal, manifest and CPU checks passed. The arm64 test used QEMU and skipped host architecture and dependency checks. |
+| CUDA | Compiled 11 x64 targets and 13 ARM64 targets. The Windows probe detected a GTX 1660 Ti (sm_75) and selected native FP64. The runtime reported missing CUDA 12 cuBLAS libraries. Physical GPU arithmetic remains unverified for this build. The [historical timings](../bench/README.md) use earlier builds. |
 
 Record the archive SHA-256, launcher `--version`, selected backend, accepted cycles and termination reason. The x64 version is `0.14.0-beta.1+portable.3.1` and ARM64 adds `.arm64`. Some generated RES, CIF and selection JSON fields still carry the upstream version. The [upstream data generators](../scripts/) remain in the repository. The archive includes the MIT license, data notices and runtime licenses. The user supplies the NVIDIA driver and any cuBLAS libraries.
