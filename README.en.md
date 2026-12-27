@@ -1,6 +1,6 @@
 # XtalRefine Portable 3.1
 
-[简体中文](README.md) · **English** · [Pre-release and checksums](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
+[简体中文](README.md) · **English** · [Installers and checksums](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
 
 An experimental fork of [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) for full-matrix least-squares refinement of single-crystal structures. It runs on Windows and Linux, supports native FP64 on older NVIDIA GPUs and defaults to CPU FP64 when no usable NVIDIA GPU is found.
 

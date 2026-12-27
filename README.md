@@ -1,6 +1,6 @@
 # XtalRefine Portable 3.1
 
-**简体中文** · [English](README.en.md) · [预发布版与校验值](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
+**简体中文** · [English](README.en.md) · [安装包与校验值](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
 
 基于 [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) 的探索性分支，用于单晶结构全矩阵最小二乘精修。支持 Windows 和 Linux，可在较早的 NVIDIA 显卡上使用原生 FP64。没有可用的 NVIDIA GPU 时，默认自动回退到 CPU FP64。
 
