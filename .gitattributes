@@ -11,3 +11,7 @@
 *.dat -text
 licenses/* -text
 
+source/*/platform/xtr text eol=lf
+source/*/platform/*.cmd text eol=lf
+source/*/licenses/* -text
+source/*/linux/global.json text eol=lf

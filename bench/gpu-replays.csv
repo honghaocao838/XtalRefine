@@ -1,0 +1,5 @@
+case,mode,wall_seconds,cycles,m,p,normal_rank,restraint_rank,state
+MnMIL101,ozaki7,2.515221,20,26443,678,678,241,shift_tests_passed
+NU1301,ozaki7,2.161279,20,15256,1,1,0,shift_tests_passed
+MnMIL101,fp64,3.217171,20,26443,678,678,240,shift_tests_passed
+NU1301,fp64,2.367745,20,15256,1,1,0,shift_tests_passed

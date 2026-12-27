@@ -1,0 +1,9 @@
+gpu,case,reflections,xtr_parameters,xl_parameters,xl_threads,xl_mean_s,fp64_mean_s,ozaki7_mean_s,xtr_stop
+RTX 4090 D,HKUST1,1185,36,36,8,0.313,1.096,1.004,shift_tests_passed
+RTX 4090 D,NU1301,15256,1,1,8,3.484,2.963,2.871,cycle_limit
+RTX 4090 D,CCDC2160090,12863,710,710,8,1.043,1.181,1.165,shift_tests_passed
+RTX 4090 D,MnMIL101,26443,678,674,8,3.099,2.778,2.852,cycle_limit
+RTX 5090,HKUST1,1185,36,36,8,0.439,1.171,0.703,shift_tests_passed
+RTX 5090,NU1301,15256,1,1,8,2.219,1.873,1.767,cycle_limit
+RTX 5090,CCDC2160090,12863,710,710,8,0.732,1.292,0.891,shift_tests_passed
+RTX 5090,MnMIL101,26443,678,674,8,1.936,2.503,2.023,cycle_limit

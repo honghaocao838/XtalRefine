@@ -1,71 +1,33 @@
-# XtalRefine
+# XtalRefine Portable 3.1
 
-**0.14.0-beta.1** · Windows x64 · CPU and NVIDIA CUDA · [MIT](LICENSE.txt)
+**简体中文** · [English](README.en.md) · [预发布版与校验值](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
 
-XtalRefine refines single-crystal structures by full-matrix least squares against squared structure factors. It reads SHELX-style instructions and reflection data, writes a refined model and diagnostics, and runs either as a command-line program or through an optional Olex2 bridge. The project was previously called CrystalRefine-GPU.
+基于 [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) 的独立分支，用于单晶结构全矩阵最小二乘精修。支持 Windows 和 Linux，可在较早的 NVIDIA 显卡上使用原生 FP64。没有可用的 NVIDIA GPU 时，默认自动回退到 CPU FP64。
 
-This public beta is for evaluation. Check the termination reason, uncertainties, restraints and difference map before interpreting a result. [Known limitations](docs/KNOWN_ISSUES.md) include unsupported instructions, non-positive definite displacement parameters and differences from other refinement programs.
+## 下载与运行
 
-**Comparing with SHELXL?** The [comparison guide](docs/SHELXL_COMPARISON.md) shows how to match reflection indices, check difference maps and interpret changes in restraint strength. This build ranks Q peaks after local refinement and uses the same refined extrema in the listing, RES, CSV and CIF.
+[Windows x64](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-windows-x64.zip) · [Linux x64](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-linux-x64.tar.gz) · [Linux ARM64](https://github.com/honghaocao838/XtalRefine/releases/download/portable-3.1/XtalRefine-portable-3.1-linux-arm64.tar.gz)
 
-## Run the first example
+完整解压后，Windows 运行 `.\xtr.cmd --doctor`，Linux 运行 `./xtr --doctor`。安装可选，分别使用 `Setup.cmd` 或 `./install.sh`。包内已含 .NET 8。原生 GPU FP64 还需要 CUDA 12 的 cuBLAS 和 cuBLASLt。
 
-Download **XtalRefine-0.14.0-beta.1-windows-x64.zip** from Releases. Extract the whole folder and open PowerShell there. The package includes CPU support. A separate **windows-x64-cpu.zip** build omits CUDA images. For a source checkout, [build the executable](docs/BUILD.md) first.
+## 我们的实测
 
-```powershell
-.\XtalRefine.exe --version
-.\XtalRefine.exe --list-targets
-.\XtalRefine.exe .\examples\twin.ins --cycles 20 --output .\demo\twin --cif --require-convergence
-$LASTEXITCODE
-Get-Content .\demo\twin.uncertainty-summary.json -Raw | ConvertFrom-Json |
-    Select-Object termination_reason, accepted_cycles, covariance_valid
-Import-Csv .\demo\twin.parameters.csv | Where-Object parameter -eq BASF1
-```
+在同一台 RTX 3090 主机上，SHELXL 跑 HKUST-1 更快。测试 710 个参数的 CCDC 2160090 时，Ozaki-7 用时 **0.766 秒**，SHELXL 用时 **1.918 秒**。
 
-The synthetic twin should finish with exit code `0`, `shift_tests_passed`, 20 accepted cycles, valid covariance and a twin fraction close to **0.35**. Open `demo\twin.res` for the refined model and `demo\twin.lst` for the listing. The example inputs stay in `examples`. Use a fresh output stem for each run.
+下表为早期 `gpu-study.2` 和 Linux SHELXL 2025/1 的实测。每行在同一主机上串行运行，各完成 20 次有效更新，耗时单位为秒，包含启动和读写。
 
-To compare the CPU with a physical NVIDIA GPU, run the following check. It fails if CUDA cannot start. Omit `-RequireGpu` to exercise automatic selection on a CPU machine.
+| 显卡 | 样例 | SHELXL 线程 | SHELXL | GPU FP64 | Ozaki-7 |
+|---|---|---:|---:|---:|---:|
+| RTX 3090 | HKUST-1 | 1 | 0.265 | 0.815 | 0.565 |
+| RTX 3090 | NU-1301 | 14 | 3.671 | 2.469 | 2.320 |
+| RTX 3090 | CCDC 2160090 | 14 | 1.918 | 1.167 | 0.766 |
+| RTX 3090 | Mn-MIL-101 | 14 | 4.974 | 3.320 | 2.569 |
+| RTX 3090 | CCDC 2179627 † | 14 | 86.427 | 17.494 | 3.272 |
+| GTX 1080 Ti | NU-1301 | 7 | 5.624 | 3.301 | — |
+| A800 | CCDC 2179627 † | 18 | 72.779 | 2.468 | 2.418 |
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\verify-device.ps1 -RequireGpu
-```
+† XtalRefine 达到轮数上限，未收敛。各主机 CPU 不同，部分样例参数数目也有差异。单次计时只用于比较速度，不能证明结果等价。[环境、原始计时表和方法](bench/history/README.md)
 
-## Choose a backend
+**3.1 验证**　Linux x64 上，三个合成样例各运行 20 轮，CPU 路径的参数表、逐轮记录和 RES 与上游 CPU 参考结果逐字节一致。ARM64 仅通过 QEMU 验证，3.1 尚未在实体 GPU 上复测。
 
-| Option | Behavior |
-| --- | --- |
-| `--backend auto` | Default. Tries a compatible CUDA device and warns before switching to CPU if initialization fails. |
-| `--backend cpu` | Uses CPU FP64. No NVIDIA driver is required. |
-| `--backend gpu` | Requires a compatible GPU. A CUDA error ends the request. |
-
-The Windows GPU build contains native code for `sm_86`, `sm_89` and `sm_120`. GeForce RTX 30 and 40 targets have been compiled and inspected. Hardware testing for this release used a GeForce RTX 5070. See [device requirements](docs/INSTALL.md) and [validation evidence](docs/VALIDATION.md).
-
-## What you can refine
-
-- Conventional space-group settings, HKLF 4 and supported HKLF 5 data, multi-domain twinning and BASF fractions.
-- Disorder through PART and free variables, riding and rigid groups, geometric and ADP restraints, special positions and solvent-mask contributions.
-- CPU and CUDA paths with the same model parser. The GPU uses FP64 structure factors, Ozaki-7 sliced products for normal equations and FP64 Cholesky factorization.
-- Per-cycle residuals, parameter shifts and uncertainties, reflection accounting, Fourier peaks, CIF and structure-factor output. A persistent worker can handle multiple jobs.
-
-Use `.\XtalRefine.exe --help` for the detailed instruction subset. Keep an untouched copy of experimental data. **A completed run can require review.** Set `--require-convergence` in automated workflows and inspect all `Review:` and `WARNING:` lines.
-
-## Documentation
-
-| Guide | Contents |
-| --- | --- |
-| [Installation](docs/INSTALL.md) | Portable builds, hardware check, Olex2 setup and rollback |
-| [Refinement guide](docs/USAGE.md) | Input, output, termination codes and batch operation |
-| [Comparison with SHELXL](docs/SHELXL_COMPARISON.md) | Difference peaks, restraints, reflection cutoffs, convergence and synthetic test cases |
-| [Known issues](docs/KNOWN_ISSUES.md) | Model support, scientific caveats and troubleshooting |
-| [Validation](docs/VALIDATION.md) | Numerical checks, scope of hardware tests and comparison protocol |
-| [Build and test](docs/BUILD.md) | Windows toolchain and regression commands |
-| [Release notes](RELEASE_NOTES.md) | Changes in this beta and migration from CRG |
-
-[Contributing](CONTRIBUTING.md)
-
-## License and third-party data
-
-XtalRefine is available under the [MIT License](LICENSE.txt). The scattering factors in `scattering.csv` were converted from the reference data in cctbx's `it1992.cpp`. See the [cctbx license](licenses/cctbx-LICENSE.txt) and [third-party notices](licenses/THIRD-PARTY.txt) for attribution and terms.
-
-XtalRefine is independent of SHELXL and Olex2. Neither application is bundled. If you use this beta in research, record the exact version, backend, model, restraints, reflection selection and final diagnostics.
-
+[使用说明](source/common/platform/PACKAGE.md) · [源码构建](source/README.md) · [完整基准](bench/README.md) · [上游说明](UPSTREAM.md) · [MIT 许可](LICENSE.txt)

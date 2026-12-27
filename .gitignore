@@ -50,3 +50,20 @@ evaluation/
 !/tests/data/*/m.ins
 !/tests/data/*/m.hkl
 
+
+# Portable build trees and public controls
+/out/
+/bench/replay/
+!/source/common/linux/global.json
+!/bench/cpu-pairs.csv
+!/bench/gpu-replays.csv
+!/bench/history/models-20.csv
+!/bench/history/controls-20.csv
+!/bench/history/supplement-4.csv
+!/bench/history/threads-20.csv
+!/bench/synthetic/M04000P0073/case.ins
+!/bench/synthetic/M04000P0073/case.hkl
+!/bench/synthetic/M04000P0325/case.ins
+!/bench/synthetic/M04000P0325/case.hkl
+!/bench/synthetic/M04000P0721/case.ins
+!/bench/synthetic/M04000P0721/case.hkl
