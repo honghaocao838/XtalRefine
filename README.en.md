@@ -1,10 +1,22 @@
-# XtalRefine Portable 3.1
+# XtalRefine GPU 3.3.2
 
-[简体中文](README.md) · **English** · [Installers and checksums](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
+[简体中文](README.md) · **English** · Windows x64 · NVIDIA GPU · Olex2
+
+[Full setup](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Setup-x64.exe) · [Update from 3.1–3.3.1](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Update-x64.exe) · [SHA-256](gpu/SHA256SUMS.txt)
+
+Close Olex2 before installation. Setup backs up the Olex2 startup script before integration. Restart Olex2 and select XtalRefine under Work → Refine. The 3.3.1 engine selects Ozaki-7 or native GPU FP64. FP64 needs CUDA 12 cuBLAS and cuBLASLt. CPU fallback is disabled.
+
+[GPU support](gpu/windows/src/README.md) · [Build from source](gpu/BUILD.md)
+
+**Academic Software License v1.0** · Academic non-commercial use only as defined in [section 13](LICENSE.txt). Commercial use requires separate authorization. [Upstream and earlier MIT grants](source/common/LICENSE.txt) and [third-party terms](licenses/THIRD-PARTY.txt) remain in effect.
+
+## Previous release · Portable 3.1
+
+[Installers and checksums](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
 
 An experimental fork of [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) for full-matrix least-squares refinement of single-crystal structures. It runs on Windows and Linux, supports native FP64 on older NVIDIA GPUs and defaults to CPU FP64 when no usable NVIDIA GPU is found.
 
-## Download and run
+### Download and run
 
 | Host | Installer | Portable |
 |---|---|---|
@@ -16,7 +28,7 @@ An experimental fork of [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/Xt
 
 Native GPU FP64 needs CUDA 12 cuBLAS and cuBLASLt. If missing, use `--backend cpu`. The packages include .NET 8.
 
-## Our measurements
+### Our measurements
 
 On the RTX 3090 host, SHELXL was faster for HKUST-1. For CCDC 2160090 with 710 parameters, Ozaki-7 took **0.766 s** and SHELXL took **1.918 s**.
 
@@ -36,4 +48,4 @@ We measured the earlier `gpu-study.2` build and Linux SHELXL 2025/1. Each row co
 
 **3.1 validation**  On Linux x64, the CPU backend matched the upstream CPU reference byte for byte in the parameter CSV, cycle CSV and RES for three synthetic cases over 20 updates each. ARM64 checks ran under QEMU. A GTX 1660 Ti was detected as sm_75. GPU arithmetic still needs validation with cuBLAS available.
 
-[Usage](source/common/platform/PACKAGE.md) · [Build](source/README.md) · [All benchmarks](bench/README.md) · [Upstream guide](UPSTREAM.md) · [MIT license](LICENSE.txt)
+[Usage](source/common/platform/PACKAGE.md) · [Build](source/README.md) · [All benchmarks](bench/README.md) · [Upstream guide](UPSTREAM.md) · [MIT license](source/common/LICENSE.txt)

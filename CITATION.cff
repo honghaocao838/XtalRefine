@@ -1,13 +1,13 @@
 cff-version: 1.2.0
 message: "Please cite XtalRefine and record the backend and version used in your refinement."
 type: software
-title: XtalRefine Portable
+title: XtalRefine GPU
 authors:
   - name: XtalRefine contributors
-version: "0.14.0-beta.1+portable.3.1"
+version: "3.3.2"
 repository-code: "https://github.com/honghaocao838/XtalRefine"
-license: MIT
-abstract: "Full-matrix least-squares refinement of single-crystal structures on Windows x64, Linux x64 and Linux ARM64 with CPU and NVIDIA CUDA backends."
+license-url: "https://github.com/honghaocao838/XtalRefine/blob/gpu-3.3.2/LICENSE.txt"
+abstract: "Full-matrix least-squares refinement of single-crystal structures on Windows x64 with NVIDIA CUDA."
 keywords:
   - crystallography
   - crystal structure refinement

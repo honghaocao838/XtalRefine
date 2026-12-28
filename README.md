@@ -1,10 +1,22 @@
-# XtalRefine Portable 3.1
+# XtalRefine GPU 3.3.2
 
-**简体中文** · [English](README.en.md) · [安装包与校验值](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
+**简体中文** · [English](README.en.md) · Windows x64 · NVIDIA GPU · Olex2
+
+[完整安装包](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Setup-x64.exe) · [3.1 至 3.3.1 升级包](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Update-x64.exe) · [SHA-256 校验值](gpu/SHA256SUMS.txt)
+
+安装前请关闭 Olex2。安装程序会在集成前自动备份 Olex2 启动脚本。重启后在 Work → Refine 中选择 XtalRefine。精修引擎沿用 3.3.1，自动选择 Ozaki-7 或 GPU FP64。GPU FP64 需要 CUDA 12 的 cuBLAS 和 cuBLASLt，不回退到 CPU。
+
+[显卡与 cuBLAS 说明](gpu/windows/src/README.md) · [源码构建](gpu/BUILD.md)
+
+**Academic Software License v1.0** · 仅限[第 13 条](LICENSE.txt)规定的非商业学术用途。收费解析及商业产品研发等用途须另行取得授权。[上游及旧版 MIT 授权](source/common/LICENSE.txt)和[第三方许可](licenses/THIRD-PARTY.txt)继续有效。
+
+## 历史版本 · Portable 3.1
+
+[安装包与校验值](https://github.com/honghaocao838/XtalRefine/releases/tag/portable-3.1)
 
 基于 [XtalRefine 0.14.0-beta.1](https://github.com/zyy-skl/XtalRefine/tree/e72dc0af32d35e6407ffdd5f61201a0d7d1e0cb2) 的探索性分支，用于单晶结构全矩阵最小二乘精修。支持 Windows 和 Linux，可在较早的 NVIDIA 显卡上使用原生 FP64。没有可用的 NVIDIA GPU 时，默认自动回退到 CPU FP64。
 
-## 下载与运行
+### 下载与运行
 
 | 系统 | 安装包 | 免安装版 |
 |---|---|---|
@@ -16,7 +28,7 @@
 
 安装包已含 .NET 8。原生 GPU FP64 需要 CUDA 12 的 cuBLAS 和 cuBLASLt，缺少时可指定 `--backend cpu`。
 
-## 我们的实测
+### 我们的实测
 
 在同一台 RTX 3090 主机上，SHELXL 跑 HKUST-1 更快。测试 710 个参数的 CCDC 2160090 时，Ozaki-7 用时 **0.766 秒**，SHELXL 用时 **1.918 秒**。
 
@@ -36,4 +48,4 @@
 
 **3.1 验证**　Linux x64 上，三个合成样例各运行 20 轮，CPU 路径的参数表、逐轮记录和 RES 与上游 CPU 参考结果逐字节一致。ARM64 仅通过 QEMU 验证，已识别 GTX 1660 Ti 为 sm_75，尚需在备齐 cuBLAS 的环境验证 GPU 计算。
 
-[使用说明](source/common/platform/PACKAGE.md) · [源码构建](source/README.md) · [完整基准](bench/README.md) · [上游说明](UPSTREAM.md) · [MIT 许可](LICENSE.txt)
+[使用说明](source/common/platform/PACKAGE.md) · [源码构建](source/README.md) · [完整基准](bench/README.md) · [上游说明](UPSTREAM.md) · [MIT 许可](source/common/LICENSE.txt)

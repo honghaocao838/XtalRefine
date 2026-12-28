@@ -1,6 +1,6 @@
 # XtalRefine
 
-**0.14.0-beta.1** · Windows x64 · CPU and NVIDIA CUDA · [MIT](LICENSE.txt)
+**0.14.0-beta.1** · Windows x64 · CPU and NVIDIA CUDA · [MIT](source/common/LICENSE.txt)
 
 XtalRefine refines single-crystal structures by full-matrix least squares against squared structure factors. It reads SHELX-style instructions and reflection data, writes a refined model and diagnostics, and runs either as a command-line program or through an optional Olex2 bridge. The project was previously called CrystalRefine-GPU.
 
@@ -65,6 +65,6 @@ Use `.\XtalRefine.exe --help` for the detailed instruction subset. Keep an untou
 
 ## License and third-party data
 
-XtalRefine is available under the [MIT License](LICENSE.txt). The scattering factors in `scattering.csv` were converted from the reference data in cctbx's `it1992.cpp`. See the [cctbx license](licenses/cctbx-LICENSE.txt) and [third-party notices](licenses/THIRD-PARTY.txt) for attribution and terms.
+XtalRefine is available under the [MIT License](source/common/LICENSE.txt). The scattering factors in `scattering.csv` were converted from the reference data in cctbx's `it1992.cpp`. See the [cctbx license](licenses/cctbx-LICENSE.txt) and [third-party notices](licenses/THIRD-PARTY.txt) for attribution and terms.
 
 XtalRefine is independent of SHELXL and Olex2. Neither application is bundled. If you use this beta in research, record the exact version, backend, model, restraints, reflection selection and final diagnostics.
