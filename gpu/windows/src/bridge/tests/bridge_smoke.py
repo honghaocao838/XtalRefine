@@ -238,17 +238,54 @@ class BridgeTests(unittest.TestCase):
             'Max. shift = 0.0021 A for C21  Max. dU = 0.0022 for C21\n'
             'Shift check: review the model\nShift diagnostics: check N6 [correlation]\n'
             'wR2 = 0.090\nR1 = 0.046\n')
-        self.assertIn('\n  Max. shift = 0.033 A for C21  Max. dU = -0.018 for C35', text)
-        self.assertIn('\n  Max. dU = 0.002 for C21', text)
-        for part in ('Cycle   1', 'Cycle   2', '[damped=0.1]', '[damped=1]', 'BASF=0.1456',
-                     'using final esds (retrospective)', 'Maximum = -2.424 for x C21',
+        self.assertRegex(text, r'(?m)^ +1 +0[.]045 +0[.]105 +1[.]2 ')
+        self.assertIn('Cycle   2: wR2 = 0.090', text)  # legacy incomplete row
+        for part in ('R1(obs)', '[damped=0.1]', '[damped=1]', 'BASF=0.1456',
                      'Mean shift/esd = 0.121', 'Maximum = 0.443 for U22 N6',
-                     'Max. shift = 0.0021 A for C21', 'Shift check: review the model',
-                     'Shift diagnostics: check N6 [correlation]'):
+                     'Max. shift = 0.0021 A for C21', 'Shift check: review the model'):
             self.assertEqual(text.count(part), 1, text)
-        self.assertLess(text.index('Shift diagnostics:'), text.index('\nwR2 ='))
+        for part in ('retrospective', '-2.424', 'Shift diagnostics:', '0.033 A for C21'):
+            self.assertNotIn(part, text)
         self.assertNotIn('Parameter shift &', text)
         self.assertNotIn('0.05100', text)
+
+    def test_native_output(self):
+        materials = {'execout': '1;123', 'exception': '1;456'}
+        calls = []
+        def echo(row, m):
+            calls.append((row, m, materials['exception']))
+            if row == 'fallback':
+                raise RuntimeError('host unavailable')
+            return 1
+        def set_material(name, value):
+            materials[name] = value
+            return 1
+        levels = ['m']
+        def log_level(value=None):
+            if value is not None:
+                levels.append(value)
+            return levels[-1]
+        api = SimpleNamespace(GetMaterial=materials.get, SetMaterial=set_material, Echo=echo,
+                              py=SimpleNamespace(LogLevel=log_level))
+        captured = io.StringIO()
+        with mock.patch.dict(vars(bridge), OV=SimpleNamespace(HasGUI=lambda: True), olx=api), redirect_stdout(captured):
+            for row in ('fit', 'WARNING: check', 'XTR ERROR: failed', 'fallback'):
+                bridge._emit_line(row)
+                self.assertEqual(levels[-2:], ['0', 'm'])
+                self.assertEqual(materials, {'execout': '1;123', 'exception': '1;456'})
+        self.assertEqual(calls[:3], [('fit', 'exception', '1;123'),
+                                     ('WARNING: check', 'warning', '1;456'),
+                                     ('XTR ERROR: failed', 'error', '1;456')])
+        self.assertEqual(captured.getvalue().strip(), 'fallback')
+
+    def test_cycle_limit(self):
+        captured = io.StringIO()
+        with redirect_stdout(captured):
+            bridge._final_report('Total elapsed time: 1.2 s', dict(
+                termination_reason='cycle_limit', minimum_adp_eigenvalue_A2=-0.01), None, True)
+        text = captured.getvalue()
+        for item in ('WARNING NPD', 'WARNING: Cycle limit', 'CIF written', '1.2 s'):
+            self.assertIn(item, text)
 
     def test_legacy_and_unavailable_shifts(self):
         for summary in ('Mean shift/s.u. = 0.123   Maximum = -0.456 for z O1 [growing shift]',
