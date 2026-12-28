@@ -1,6 +1,6 @@
 # Benchmark notes
 
-These are historical Linux measurements on one RTX 3090 system and a separate [multi-host comparison](history/README.md). The measured builds predate portable 3.1. The release checks for portable 3.1 are listed in [the release notes](../README.md). There are no new GPU timings for that build.
+These are historical Linux measurements on one RTX 3090 system and a separate [multi-host comparison](history/README.md). The measured builds predate portable 3.1. The release checks for portable 3.1 are listed in [the Portable 3.1 archive](../docs/PORTABLE_3.1.en.md). There are no new GPU timings for that build.
 
 ## One host, 20 updates
 
