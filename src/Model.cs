@@ -760,7 +760,7 @@ StageWatch.Next("scatter");
     if(tr.Atom==null&&tr.Text.StartsWith("TITL",StringComparison.OrdinalIgnoreCase)&&(tr.Text.Length==4||tr.Text[4]<=' ')){titlIdx=i;break;}
    }
    b.AppendLine(titlIdx>=0?Records[titlIdx].Text:("TITL "+(string.IsNullOrEmpty(Title)?"XtalRefine":Title)));
-   b.AppendLine("REM Refined with XtalRefine 0.14.0-beta.1");
+   b.AppendLine("REM Refined with XtalRefine "+Program.Version);
    if(diagnostics!=null&&diagnostics.Uncertainty!=null){
     b.AppendLine("REM XTR status "+diagnostics.Uncertainty.Termination);
     if(diagnostics.Uncertainty.RequestedCycles==0){

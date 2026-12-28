@@ -10,18 +10,18 @@ CRCCheck force
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\XtalRefineOlex32"
 !define PS "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
 !ifdef PATCH
-OutFile "../XtalRefine-GPU-3.3.4-Update-x64.exe"
+OutFile "../XtalRefine-GPU-3.3.5-Update-x64.exe"
 !define KIND Update
 !else
-OutFile "../XtalRefine-GPU-3.3.4-Setup-x64.exe"
+OutFile "../XtalRefine-GPU-3.3.5-Setup-x64.exe"
 !define KIND Full
 !endif
-Name "XtalRefine GPU 3.3.4"
+Name "XtalRefine GPU 3.3.5"
 BrandingText "XtalRefine   /   Windows x64"
-VIProductVersion "3.3.4.0"
+VIProductVersion "3.3.5.0"
 VIAddVersionKey "ProductName" "XtalRefine GPU"
-VIAddVersionKey "FileDescription" "XtalRefine GPU 3.3.4 ${KIND}"
-VIAddVersionKey "FileVersion" "3.3.4"
+VIAddVersionKey "FileDescription" "XtalRefine GPU 3.3.5 ${KIND}"
+VIAddVersionKey "FileVersion" "3.3.5"
 VIAddVersionKey "LegalCopyright" "XtalRefine contributors | Academic Software License v1.0 / MIT"
 Var Params
 Var Engine
@@ -32,8 +32,8 @@ Var Quiet
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
-LangString UnFail ${LANG_ENGLISH} "Close Olex2. Remove XtalRefine for Olex2 before removing the engine."
-LangString UnFail ${LANG_SIMPCHINESE} "请关闭 Olex2。卸载引擎前，请先卸载 XtalRefine for Olex2 插件。"
+LangString UnFail ${LANG_ENGLISH} "Uninstall incomplete. Close Olex2 and XtalRefine, then retry. Check folder permissions and $TEMP\XtalRefine-uninstall.log."
+LangString UnFail ${LANG_SIMPCHINESE} "卸载未完成。请关闭 Olex2 和 XtalRefine，确认目录权限后重试。日志位于 $TEMP\XtalRefine-uninstall.log。"
 Function .onInit
  ${IfNot} ${IsNativeAMD64}
   MessageBox MB_OK "Windows x64 required." /SD IDOK
@@ -95,31 +95,44 @@ SectionEnd
 Section "Uninstall"
  SetRegView 64
  SetOutPath "$TEMP"
+ InitPluginsDir
+ SetOutPath "$PLUGINSDIR"
+ File "uninstall.ps1"
+ File "bridge\install_olex2.ps1"
+ StrCpy $Quiet 0
+ IfSilent 0 +2
+ StrCpy $Quiet 1
+ StrCpy $Result 1
+ ClearErrors
+ ExecWait '"${PS}" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "$PLUGINSDIR\uninstall.ps1" -Root "$INSTDIR" -Quiet $Quiet' $Result
+ IfErrors bad
+ ${If} $Result != 0
+  Goto bad
+ ${EndIf}
  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
- ReadRegStr $HostDir HKCU "${KEY}" "Olex2"
  ReadRegStr $1 HKCU "${CLI}" "InstallLocation"
+ StrCpy $Engine "$INSTDIR"
  ${If} $0 == $INSTDIR
- ${AndIf} $HostDir != ""
-  nsExec::ExecToLog /TIMEOUT=60000 '"${PS}" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\manage.ps1" -Olex "$HostDir" -Remove'
-  Pop $Result
-  ${If} $Result != 0
-   Goto bad
-  ${EndIf}
+ ${OrIf} $0 == "$INSTDIR\OlexBridge32"
+  StrCpy $INSTDIR "$0"
+  ClearErrors
   Delete "$INSTDIR\Uninstall.exe"
   !insertmacro Clean
+  IfFileExists "$INSTDIR\load_olex2.py" bad
+  IfFileExists "$INSTDIR\Uninstall.exe" bad
   DeleteRegKey HKCU "${KEY}"
- ${ElseIf} $1 == $INSTDIR
-  ${If} $0 == "$INSTDIR\OlexBridge32"
-   Goto bad
-  ${EndIf}
+  StrCpy $INSTDIR "$Engine"
+ ${EndIf}
+ ${If} $1 == $INSTDIR
   !include "remove.nsh"
+  IfFileExists "$INSTDIR\app\XtalRefine.dll" bad
+  IfFileExists "$INSTDIR\XtalRefine.exe" bad
   Delete "$INSTDIR\Uninstall.exe"
+  IfFileExists "$INSTDIR\Uninstall.exe" bad
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\XtalRefine GPU 3.3.4\XtalRefine CLI.lnk"
-  RMDir "$SMPROGRAMS\XtalRefine GPU 3.3.4"
+  Delete "$SMPROGRAMS\XtalRefine GPU 3.3.5\XtalRefine CLI.lnk"
+  RMDir "$SMPROGRAMS\XtalRefine GPU 3.3.5"
   DeleteRegKey HKCU "${CLI}"
- ${Else}
-  Goto bad
  ${EndIf}
  SetErrorLevel 0
  Goto done

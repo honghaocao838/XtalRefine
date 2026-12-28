@@ -6,9 +6,9 @@ deb=$(dpkg --print-architecture)
 temp=$(mktemp -d)
 trap 'rm -r -- "$temp"' EXIT
 cd "$temp"
-tar -xzf "$out/XtalRefine-GPU-3.3.2-linux-$arch.tar.gz"
-pkg=$PWD/XtalRefine-GPU-3.3.2-linux-$arch
-dpkg-deb -x "$out/xtalrefine-portable_3.3.2-1_${deb}.deb" deb
+tar -xzf "$out/XtalRefine-GPU-3.3.5-linux-$arch.tar.gz"
+pkg=$PWD/XtalRefine-GPU-3.3.5-linux-$arch
+dpkg-deb -x "$out/xtalrefine-portable_3.3.5-1_${deb}.deb" deb
 deb/usr/bin/xtalrefine-hardware
 export CUDA_VISIBLE_DEVICES=""
 if "$pkg/install.sh" "$temp/installed" > install.log 2>&1; then exit 1; fi
@@ -16,7 +16,7 @@ test ! -e "$temp/installed"
 grep -Ei "NVIDIA|CUDA|GPU" install.log
 for exe in "$pkg/xtr" "$temp/deb/usr/bin/xtalrefine"; do
   "$exe" --verify-package
-  "$exe" --version | grep -F 'gpu.3.3.1'
+  "$exe" --version | grep -F 'gpu.3.3.5'
   "$exe" --list-targets | tee targets
   grep -q 'sm_120' targets
   if [[ $arch == arm64 ]]; then grep -q 'sm_87.*sm_121' targets; fi

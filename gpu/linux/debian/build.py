@@ -12,7 +12,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 NAME = 'xtalrefine-portable'
-VERSION = '3.3.2-1'
+VERSION = '3.3.5-1'
 ARCHIVES = {'amd64': ('x64', 62), 'arm64': ('arm64', 183)}
 LAUNCHER = '''#!/bin/sh
 set -eu
@@ -29,7 +29,7 @@ Homepage: https://github.com/honghaocao838/XtalRefine
 Installed-Size: {size}
 Depends: bash, coreutils, mawk | gawk | original-awk, ca-certificates, libc6 (>= 2.17), libgcc-s1, libgssapi-krb5-2, libicu74 | libicu72 | libicu76 | libicu70 | libicu78, libssl3t64 | libssl3, libstdc++6, tzdata, zlib1g
 Description: full-matrix least-squares refinement of single-crystal structures
- XtalRefine GPU 3.3.2 includes a private .NET 8 runtime, reference
+ XtalRefine GPU 3.3.5 includes a private .NET 8 runtime, reference
  tables and a synthetic example. Refinement requires compatible
  NVIDIA GPUs. Native GPU FP64 also requires CUDA 12 cuBLAS and cuBLASLt.
 """
@@ -37,7 +37,7 @@ Description: full-matrix least-squares refinement of single-crystal structures
 
 def stage_payload(src, dest, arch, digest):
     tag, machine = ARCHIVES[arch]
-    base = f'XtalRefine-GPU-3.3.2-linux-{tag}'
+    base = f'XtalRefine-GPU-3.3.5-linux-{tag}'
     # Extract the exact bytes that passed validation, even if the input changes.
     data = (src / (base + '.tar.gz')).read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
@@ -72,7 +72,7 @@ def build(src, output, arch, digest):
         (bindir / 'xtalrefine').chmod(0o755)
         meta = root / 'DEBIAN'
         meta.mkdir()
-        app = '0.14.0-beta.1+gpu.3.3.1' + ('.arm64' if arch == 'arm64' else '')
+        app = '0.14.0-beta.1+gpu.3.3.5' + ('.arm64' if arch == 'arm64' else '')
         for template, target in [('postinst.sh', meta / 'postinst'),
                                  ('hardware.sh', bindir / 'xtalrefine-hardware')]:
             text = (HERE / template).read_text()
@@ -115,7 +115,7 @@ def build(src, output, arch, digest):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('archives', type=Path, help='directory with the GPU 3.3.2 tar.gz files')
+    parser.add_argument('archives', type=Path, help='directory with the GPU 3.3.5 tar.gz files')
     parser.add_argument('--out', type=Path, default=Path('dist'))
     parser.add_argument('--arch', choices=ARCHIVES, required=True)
     parser.add_argument('--sha256', required=True)

@@ -7,8 +7,10 @@ function L($cn,$en){if($zh){$cn}else{$en}}
 $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $cli=Get-ItemProperty "$reg\XtalRefinePortable31" -ErrorAction SilentlyContinue
 $previous=Get-ItemProperty "$reg\XtalRefineOlex32" -ErrorAction SilentlyContinue
-if(!$Root){$Root=if($cli){$cli.InstallLocation}elseif($previous){$previous.Engine}elseif($Kind -eq 'Update'){"$env:LOCALAPPDATA\Programs\XtalRefine Portable 3.1"}else{"$env:LOCALAPPDATA\Programs\XtalRefine GPU 3.3.4"}}
+if(!$Root){$Root=if($cli){$cli.InstallLocation}elseif($previous){$previous.Engine}elseif($Kind -eq 'Update'){"$env:LOCALAPPDATA\Programs\XtalRefine Portable 3.1"}else{"$env:LOCALAPPDATA\Programs\XtalRefine GPU 3.3.5"}}
 if(!$Olex -and $previous){$Olex=$previous.Olex2}
+$script:hosts=@()
+if($Olex -and ([IO.Path]::GetFileName($Olex) -ieq 'olex2.exe')){$Olex=Split-Path -LiteralPath $Olex}
 $script:library=[string]$cli.CuBlasDirectory
 if(!$script:library -and (Test-Path -LiteralPath "$Root\app\xtalrefine.cuda")){$script:library=[IO.File]::ReadAllText("$Root\app\xtalrefine.cuda").Trim()}
 $script:knownEnvs=@()
@@ -22,6 +24,7 @@ function BeginTask($action){
  $info.RedirectStandardOutput=$true
  $info.RedirectStandardError=$true
  $base='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File '
+ $info.EnvironmentVariables['XTR_INTERACTIVE']=[string](1-$Quiet)
  $info.EnvironmentVariables['XTR_SETUP_BIN']=[string]$script:library
  $info.EnvironmentVariables['XTR_SETUP_PARENT']=$script:parentDir
  if($action -eq 'Scan'){
@@ -60,7 +63,7 @@ $script:started=Get-Date
 $navy='#112C3D';$teal='#006F68';$ink='#162E3E';$muted='#506477';$light='#F0F5F7';$white='#FFFFFF'
 function C($v){[Drawing.ColorTranslator]::FromHtml($v)}
 $form=New-Object Windows.Forms.Form
-$form.Text='XtalRefine GPU 3.3.4'
+$form.Text='XtalRefine GPU 3.3.5'
 $form.StartPosition='CenterScreen'
 $form.FormBorderStyle='FixedDialog'
 $form.MaximizeBox=$false
@@ -88,7 +91,7 @@ function Box($kind,$parent,$x,$y,$w,$h,$txt='',$size=10,$color='#162E3E',$bold=$
 $rail=Box Panel $form 0 0 202 526
 $rail.BackColor=C $navy
 $null=Box Label $rail 24 24 174 38 'XtalRefine' 19 $white $true
-$null=Box Label $rail 26 65 160 24 'GPU    /    3.3.4' 10 '#75DACA' $true
+$null=Box Label $rail 26 65 160 24 'GPU    /    3.3.5' 10 '#75DACA' $true
 $items=@()
 $titles=@((L '环境检测' 'GPU check'),(L '安装内容' 'Components'),(L '安装结果' 'Finish'))
 for($i=0;$i -lt 3;$i++){
@@ -127,6 +130,20 @@ $guide.Add_Click({ShowGpuGuide})
 $inspect=Box Button $form 641 26 99 32 (L '查看日志' 'View log') 9 $teal
 $inspect.BringToFront()
 $inspect.Add_Click({if(Test-Path -LiteralPath $log){Start-Process notepad.exe -ArgumentList ('"'+$log+'"')}})
+# Allow repair/removal of an older registered installation without requiring a working GPU.
+$remove=Box Button $footer 26 18 174 41 (L '卸载已安装版本' 'Uninstall existing copy') 9 $muted
+$remove.Visible=$false
+$remove.Add_Click({
+ if($script:busy){return}
+ $path=if($cli){$cli.InstallLocation}else{$previous.InstallLocation}
+ if(!$path -or ![IO.Path]::IsPathRooted($path)){return}
+ $ask=(L '卸载此版本和关联的 Olex2 插件？' 'Remove this installation and its Olex2 add-on?')+"`r`n"+$path
+ if([Windows.Forms.MessageBox]::Show($form,$ask,'XtalRefine','YesNo','Question','Button2') -ne 'Yes'){return}
+ $proc=Start-Process "$PSScriptRoot\Uninstall.exe" -ArgumentList ('_?='+$path) -Wait -PassThru
+ if(!$proc.ExitCode -and !(Test-Path "$reg\XtalRefinePortable31") -and !(Test-Path "$reg\XtalRefineOlex32")){
+  $script:exitCode=0;$form.Close()
+ }
+})
 $timer=New-Object Windows.Forms.Timer
 $timer.Interval=240
 function Page($n,$heading,$sub){
@@ -138,6 +155,7 @@ function Page($n,$heading,$sub){
   $items[$i].ForeColor=if($i -lt $n){C '#9DEDE0'}else{C '#B2C4CC'}
  }
  $back.Visible=$n -eq 2
+ $remove.Visible=($n -eq 1 -and ($cli -or $previous))
  $cancel.Visible=$n -ne 3
  $go.Enabled=$true
  $inspect.Visible=Test-Path -LiteralPath $log
@@ -177,6 +195,7 @@ function Pick($initial){
 }
 function Busy($on){
  $script:busy=$on
+ $remove.Enabled=!$on
  $go.Enabled=!$on;$back.Enabled=!$on;$cancel.Enabled=!$on
  $bar.Visible=$on
  if($on){$bar.Style='Marquee';$go.Text=L '请稍候…' 'Please wait…';$timer.Start()}else{$timer.Stop()}
@@ -198,7 +217,7 @@ function StartCheck{
  if($Kind -eq 'Update' -and !(Test-Path -LiteralPath "$script:Root\XtalRefine.exe")){
   Busy $false
   $state.Text=L '请选择已有的 XtalRefine 目录' 'Locate your XtalRefine installation'
-  $note.Text=L '升级包适用于 3.1 至 3.3.3。首次安装请使用完整包。' 'This update requires an existing installation. For a first installation, use the full setup.'
+  $note.Text=L '升级包适用于 3.1 至 3.3.4。首次安装请使用完整包。' 'This update requires an existing installation. For a first installation, use the full setup.'
   $choose.Visible=$true;$go.Enabled=$false;$go.Text=L '下一步' 'Continue'
   return
  }
@@ -207,7 +226,7 @@ function StartCheck{
 function ShowOptions{
  Page 2 (L '选择安装内容' 'Choose components') (L '引擎用于 GPU 精修。安装插件后，可在 Olex2 中直接选择 XtalRefine。' 'The GPU engine runs refinements. The add-on puts XtalRefine in the Olex2 program list.')
  $existing=Test-Path -LiteralPath "$script:Root\XtalRefine.exe"
- $desc=if($existing){L '更新 GPU 精修引擎和使用说明' 'Update GPU engine and documentation'}else{L '安装 GPU 3.3.1 精修引擎' 'Install GPU 3.3.1 engine'}
+ $desc=if($existing){L '更新 GPU 精修引擎和使用说明' 'Update GPU engine and documentation'}else{L '安装 GPU 3.3.5 精修引擎' 'Install GPU 3.3.5 engine'}
  $null=Box Label $body 0 0 503 30 $desc 11 $ink $true
  if($existing){$intro.Text=L '升级后仅支持 GPU 精修。原有的项目和数据文件会保留。' 'This update requires GPU refinement. Existing project and data files are preserved.'}
  $script:rootBox=Box TextBox $body 1 43 401 32 $script:Root 9
@@ -216,27 +235,59 @@ function ShowOptions{
  $rootBox.ScrollBars='Vertical';$rootBox.WordWrap=$true
  $rb=Box Button $body 412 39 91 32 (L '更改' 'Change') 9 $teal
  $rb.Enabled=!$existing
- $rb.Add_Click({$p=Pick ([Environment]::GetFolderPath('LocalApplicationData'));if($p){$rootBox.Text=Join-Path $p 'XtalRefine GPU 3.3.4'}})
+ $rb.Add_Click({$p=Pick ([Environment]::GetFolderPath('LocalApplicationData'));if($p){$rootBox.Text=Join-Path $p 'XtalRefine GPU 3.3.5'}})
  $script:cb=Box CheckBox $body 1 96 500 33 (L '安装 Olex2 插件' 'Install the Olex2 add-on') 11 $ink $true
  $cb.Checked=$true;$cb.Enabled=!$previous
- $script:hostBox=Box TextBox $body 1 143 401 32 $script:Olex 9
- $script:hb=Box Button $body 412 139 91 32 (L '浏览' 'Browse') 9 $teal
- $hostBox.Multiline=$true;$hostBox.Height=D 44;$hostBox.Top=D 131
- $hostBox.ScrollBars='Vertical';$hostBox.WordWrap=$true
- $hb.Enabled=!$previous;$hostBox.ReadOnly=[bool]$previous
- $hb.Add_Click({$p=Pick $hostBox.Text;if($p){$hostBox.Text=$p}})
+ $script:hostBox=Box ComboBox $body 1 134 401 32 '' 9
+ $hostBox.DropDownWidth=D 700
+ $hostBox.MaxDropDownItems=8
+ foreach($path in $script:hosts){[void]$hostBox.Items.Add($path)}
+ $hostBox.Text=$script:Olex
+ $script:hb=Box Button $body 412 131 91 32 (L '浏览' 'Browse') 9 $teal
+ $hb.Add_Click({
+  $d=New-Object Windows.Forms.OpenFileDialog
+  $d.Title=L '选择要集成的 olex2.exe' 'Select olex2.exe'
+  $d.Filter='Olex2|olex2.exe'
+  if($hostBox.Text -and (Test-Path -LiteralPath $hostBox.Text -PathType Container)){$d.InitialDirectory=$hostBox.Text}
+  if($d.ShowDialog($form) -eq 'OK'){$hostBox.Text=Split-Path -LiteralPath $d.FileName}
+  $d.Dispose()
+ })
  $cb.Add_CheckedChanged({$hostBox.Enabled=$cb.Checked;$hb.Enabled=$cb.Checked;$notice.Visible=$cb.Checked})
- $script:notice=Box Panel $body 0 185 504 86
+ $script:notice=Box Panel $body 0 170 504 113
  $notice.BackColor=C '#ECF6F4'
- $null=Box Label $notice 12 4 480 26 (L '请先关闭 Olex2' 'Close Olex2 before installing') 9.5 $teal $true
- $null=Box Label $notice 12 30 480 51 (L '请选择包含 olex2.exe 的目录。修改 customScripts.py 前会在原目录自动备份。卸载插件时会移除启动项。' 'Choose the folder containing olex2.exe. Setup backs up customScripts.py beside the original before editing it. Uninstall removes the startup entry.') 9 $muted
+ $script:hostTitle=Box Label $notice 12 3 480 26 '' 9.5 $teal $true
+ $script:hostPath=Box Label $notice 12 29 480 38 '' 9 $ink
+ $null=Box Label $notice 12 68 480 42 (L '先关闭 Olex2。修改启动脚本前自动备份。受保护的目录会请求管理员授权。' 'Close Olex2. Setup backs up the startup script and requests permission for protected folders.') 9 $muted
+ $hostBox.Add_TextChanged({UpdateHostHint})
+ UpdateHostHint
  $script:bar=Box ProgressBar $body 0 292 504 7
  $bar.Visible=$false
  $go.Text=L '安装' 'Install'
 }
+function HostPath {
+ $path=$hostBox.Text.Trim().Trim('"').TrimEnd('\')
+ if($path -and [IO.Path]::GetFileName($path) -ieq 'olex2.exe'){$path=Split-Path -LiteralPath $path}
+ if($path -and (Test-Path -LiteralPath $path -PathType Container)){return (Resolve-Path -LiteralPath $path).ProviderPath}
+ return $path
+}
+function UpdateHostHint {
+ try{$path=HostPath}catch{$path=''}
+ $hostPath.Text=$path
+ if(!$path){
+  $n=$script:hosts.Count
+  $hostTitle.Text=L "找到 $n 套 Olex2，请选择或浏览" "Found $n Olex2 installations. Select or browse."
+ }elseif(!(Test-Path -LiteralPath "$path\olex2.exe" -PathType Leaf) -or !(Test-Path -LiteralPath "$path\etc\scripts\customScripts.py" -PathType Leaf)){
+  $hostTitle.Text=L '目录不完整，请选择 olex2.exe' 'Incomplete folder. Select olex2.exe.'
+ }elseif($previous -and $previous.Olex2 -ne $path){
+  $hostTitle.Text=L '切换到以下目录，并移除旧目录的启动项' 'Move the add-on here and remove the previous entry'
+ }else{
+  $ver=[Diagnostics.FileVersionInfo]::GetVersionInfo("$path\olex2.exe").FileVersion
+  $hostTitle.Text=L "将集成到 Olex2 $ver" "Selected Olex2 $ver"
+ }
+}
 function ShowFinish{
  Page 3 (L '安装完成' 'Installation complete') (L 'GPU 计算测试已通过。' 'GPU arithmetic tests passed.')
- $null=Row 0 (L '精修引擎' 'Engine') 'XtalRefine GPU 3.3.1'
+ $null=Row 0 (L '精修引擎' 'Engine') 'XtalRefine GPU 3.3.5'
  $null=Row 48 (L '计算模式' 'Mode') $script:mode
  $add=if($script:Olex){L '已安装' 'Installed'}else{L '未选择' 'Skipped'}
  $null=Row 96 (L 'Olex2 插件' 'Olex2 add-on') $add
@@ -285,7 +336,8 @@ $timer.Add_Tick({
  if($actionName -eq 'Install'){
   if($code -eq 0){ShowFinish;return}
   $intro.Text=L '安装未完成。请检查目录权限并关闭 Olex2，详情见日志。' 'Installation incomplete. Close Olex2 and check permissions. See the log for details.'
-  $go.Text=L '重试' 'Retry'
+  if($code -eq 23){$intro.Text=L '未获得管理员授权。请重试或选择可写的 Olex2 目录。' 'Permission declined. Retry or select a writable Olex2 folder.'}
+  $go.Text=L '重试'  'Retry'
   $body.Enabled=$true
   return
  }
@@ -325,7 +377,7 @@ $go.Add_Click({
  if($script:step -eq 2){
   if($hostBox.Text -match '[\r\n"]' -or $rootBox.Text -match '[\r\n"]'){$intro.Text=L '请检查目录路径。' 'Check the folder paths.';return}
   $script:Root=$rootBox.Text.Trim().TrimEnd('\')
-  $script:Olex=if($cb.Checked){$hostBox.Text.Trim().TrimEnd('\')}else{''}
+  $script:Olex=if($cb.Checked){try{HostPath}catch{''}}else{''}
   if($cb.Checked -and (!$script:Olex -or !(Test-Path -LiteralPath "$script:Olex\olex2.exe") -or !(Test-Path -LiteralPath "$script:Olex\etc\scripts\customScripts.py"))){
    $intro.Text=L '请选择包含 olex2.exe 和 etc\scripts\customScripts.py 的目录。' 'Choose the folder containing olex2.exe and etc\scripts\customScripts.py.'
    return
@@ -333,6 +385,10 @@ $go.Add_Click({
   if($cb.Checked -and (Get-Process olex2 -ErrorAction SilentlyContinue)){
    $intro.Text=L '请先保存工作并关闭 Olex2，再点击安装。' 'Save your work and close Olex2 before installing.'
    return
+  }
+  if($previous -and $script:Olex -ne $previous.Olex2){
+   $question=(L '切换 Olex2 插件到新目录？' 'Move the Olex2 add-on?')+"`r`n`r`n"+$previous.Olex2+"`r`n→ "+$script:Olex
+   if([Windows.Forms.MessageBox]::Show($form,$question,'XtalRefine','YesNo','Question','Button2') -ne 'Yes'){return}
   }
   $intro.Text=if($cb.Checked){L '正在安装 GPU 引擎、备份启动脚本并配置 Olex2…' 'Installing the GPU engine, backing up the startup script and configuring Olex2…'}else{L '正在安装 GPU 引擎…' 'Installing the GPU engine…'}
   $body.Enabled=$false
@@ -354,10 +410,10 @@ $back.Add_Click({ShowCheck})
 $form.Add_FormClosing({param($sender,$eventArgs)if($script:busy){$eventArgs.Cancel=$true}})
 $form.Add_Shown({
  try{
-  if(!$script:Olex){
-   & "$PSScriptRoot\detect.ps1" "$PSScriptRoot\found.txt"
-   if(Test-Path "$PSScriptRoot\found.txt"){$script:Olex=[IO.File]::ReadAllText("$PSScriptRoot\found.txt")}
-  }
+  & "$PSScriptRoot\detect.ps1" "$PSScriptRoot\found.txt"
+  if(Test-Path "$PSScriptRoot\found.txt"){$script:hosts=@([IO.File]::ReadAllLines("$PSScriptRoot\found.txt"))}
+  if($script:Olex -and $script:Olex -notin $script:hosts){$script:hosts=@($script:Olex)+$script:hosts}
+  if(!$script:Olex -and $script:hosts.Count -eq 1){$script:Olex=$script:hosts[0]}
   ShowCheck
  }catch{[IO.File]::WriteAllText($log,($_ | Out-String));$script:busy=$false;$form.Close()}
 })

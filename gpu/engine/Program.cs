@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace XtalRefine {
 public static class Program {
- public const string Version="0.14.0-beta.1+gpu.3.3.1";
+ public const string Version="0.14.0-beta.1+gpu.3.3.5";
 #if NET8_0_OR_GREATER
  static string Platform => (OperatingSystem.IsWindows()?"Windows":"Linux")+" x64 portable";
 #elif XTR_SM75

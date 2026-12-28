@@ -6,10 +6,19 @@ param(
     [ValidateSet('gpu')][string]$Backend = 'gpu',
     [switch]$FullAudit,
     [switch]$NativeCompat,
+    [string]$BridgeDirectory = $PSScriptRoot,
+    [string]$OwnerProfile = $env:USERPROFILE,
+    [switch]$Staging,
+    [switch]$AllowElevation,
     [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
 $custom = Join-Path $Olex2Directory 'etc\scripts\customScripts.py'
+if ($Uninstall -and !(Test-Path -LiteralPath $custom -PathType Leaf -ErrorAction Stop)) {
+    if (!(Test-Path -LiteralPath ([IO.Path]::GetPathRoot($custom)))) {throw 'Olex2 drive is offline.'}
+    Write-Output 'Olex2 startup file no longer exists.'
+    return
+}
 if (-not (Test-Path -LiteralPath $custom -PathType Leaf)) {throw ("Olex2 customScripts.py not found: " + $custom)}
 $custom = (Resolve-Path -LiteralPath $custom).ProviderPath
 $raw = [IO.File]::ReadAllBytes($custom)
@@ -37,7 +46,7 @@ function Find-StartupSegment([string]$Text, [string]$Name) {
 
 $installed = Find-StartupSegment $content 'XtalRefine'
 $prior = Find-StartupSegment $content 'CrystalRefine-GPU'
-$loader = ConvertTo-Json -Compress -InputObject ((Join-Path $PSScriptRoot 'load_olex2.py').Replace('\','/'))
+$loader = ConvertTo-Json -Compress -InputObject ((Join-Path $BridgeDirectory 'load_olex2.py').Replace('\','/'))
 if ($installed -and !$installed.Value.Contains("_xtr_runpy.run_path($loader)")) {throw 'Another XtalRefine hook exists. Remove it with its original installer first.'}
 if ($installed -and $prior) {throw 'Two active refinement hooks detected. Remove one hook before switching.'}
 if ($Uninstall -and !$installed) {
@@ -87,11 +96,11 @@ if ($Uninstall) {
             'olex2\xtalrefine.py', 'olex2\xtalrefine_cif.py', 'olex2\xtalrefine_mask.py',
             'olex2\xtalrefine_peaks.py', 'olex2\xtalrefine_results.py',
             'olex2\xtalrefine_reflections.py', 'olex2\xtalrefine_workflow.py')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $relative) -PathType Leaf)) {
+        if (!$Staging -and -not (Test-Path -LiteralPath (Join-Path $BridgeDirectory $relative) -PathType Leaf)) {
             throw ("Incomplete package, missing " + $relative)
         }
     }
-    $loader = ConvertTo-Json -Compress -InputObject ((Join-Path $PSScriptRoot 'load_olex2.py').Replace('\','/'))
+    $loader = ConvertTo-Json -Compress -InputObject ((Join-Path $BridgeDirectory 'load_olex2.py').Replace('\','/'))
     $compatValue = if ($NativeCompat) {'True'} else {'False'}
     $fullValue = if ($FullAudit) {'True'} else {'False'}
     $Backend = $Backend.ToLowerInvariant()
@@ -102,6 +111,7 @@ if ($Uninstall) {
         }
         $after = $newline
     }
+    $profileJson = ConvertTo-Json -Compress -InputObject $OwnerProfile
     $block = @"
 $start
 try:
@@ -111,7 +121,7 @@ try:
     _xtr_sys._xtr_full_audit = $fullValue
     _xtr_sys._xtr_native_compat = $compatValue
     import os as _xtr_os
-    if _xtr_os.path.isfile($loader) and _xtr_os.path.isfile(_xtr_os.path.join(_xtr_os.path.dirname($loader), '..', 'XtalRefine.exe')):
+    if _xtr_os.path.normcase(_xtr_os.environ.get("USERPROFILE", "")) == _xtr_os.path.normcase($profileJson) and _xtr_os.path.isfile($loader) and _xtr_os.path.isfile(_xtr_os.path.join(_xtr_os.path.dirname($loader), '..', 'XtalRefine.exe')):
         _xtr_runpy.run_path($loader)
 except Exception as _xtr_error:
     print('XtalRefine startup failed: ' + str(_xtr_error).encode('ascii','backslashreplace').decode('ascii'))
@@ -120,7 +130,7 @@ except Exception as _xtr_error:
     if ($insertedBreak) {$block += $joinMarker + $newline}
     if ($preserved) {$block += $preserved + $newline}
     $updated = $before + $block + $end + $after
-    $action = "Install XtalRefine 0.14.0-beta.1+gpu.3.3.1 using $Backend"
+    $action = "Install XtalRefine 0.14.0-beta.1+gpu.3.3.5 using $Backend"
 }
 if ($updated -ceq $content) {
     Write-Output 'Startup hook already in the requested state.'
@@ -134,6 +144,22 @@ try {
     [IO.File]::WriteAllText($temp, $updated, $encoding)
     if ([Convert]::ToBase64String($raw) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes($custom))) { throw 'customScripts.py changed concurrently. No changes made.' }
     [IO.File]::Replace($temp, $custom, $backup)
+} catch {
+    $why=$_.Exception.GetBaseException()
+    if (!$AllowElevation -or !($why -is [UnauthorizedAccessException] -or ($why.HResult -band 65535) -eq 5)) {throw}
+    if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {throw}
+    if ($OwnerProfile -match '[\r\n"]' -or $Olex2Directory -match '[\r\n"]' -or $BridgeDirectory -match '[\r\n"]') {throw 'Invalid path.'}
+    # Elevate the backup and startup edit only. Never run the engine or touch HKCU as admin.
+    $arguments='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -Olex2Directory "'+$Olex2Directory+'" -BridgeDirectory "'+$BridgeDirectory+'"'
+    $arguments+=' -OwnerProfile "'+$OwnerProfile+'"'
+    if ($Staging) {$arguments+=' -Staging'}
+    if ($Uninstall) {$arguments+=' -Uninstall'}
+    if ($FullAudit) {$arguments+=' -FullAudit'}
+    if ($NativeCompat) {$arguments+=' -NativeCompat'}
+    $process=Start-Process -FilePath "$PSHOME\powershell.exe" -Verb RunAs -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+    if ($process.ExitCode) {throw "Administrator could not update $custom. Check directory access."}
+    Write-Output "Updated $custom with administrator permission."
+    return
 } finally {
     if (Test-Path -LiteralPath $temp -PathType Leaf) {Remove-Item -LiteralPath $temp}
 }
@@ -141,7 +167,7 @@ if ($Uninstall) {
     Write-Output 'Removed the XtalRefine startup hook. Restart Olex2.'
     if ($preserved) {Write-Output 'Restored the previous CrystalRefine-GPU hook.'}
 } else {
-    Write-Output "Installed XtalRefine 0.14.0-beta.1+gpu.3.3.1. Backend $Backend, full audit $FullAudit, native compatibility $NativeCompat. Restart Olex2."
+    Write-Output "Installed XtalRefine 0.14.0-beta.1+gpu.3.3.5. Backend $Backend, full audit $FullAudit, native compatibility $NativeCompat. Restart Olex2."
     if ($preserved) {Write-Output 'The previous CrystalRefine-GPU hook is inactive. Use -Uninstall to restore it.'}
 }
 Write-Output ("Backup: " + $backup)

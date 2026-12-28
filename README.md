@@ -12,26 +12,28 @@ Windows 用户可以直接在 Olex2 中精修。Windows 和 Linux 都提供命�
 
 | 平台 | 安装包 | 升级包或免安装版 |
 |---|---|---|
-| Windows x64 · 3.3.4 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.4/XtalRefine-GPU-3.3.4-Setup-x64.exe) | [Update 3.1–3.3.3](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.4/XtalRefine-GPU-3.3.4-Update-x64.exe) |
-| Linux x64 · 3.3.2 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-x64.tar.gz) |
-| Linux ARM64 · 3.3.2 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-arm64.tar.gz) |
+| Windows x64 · 3.3.5 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-Setup-x64.exe) | [Update 3.1–3.3.4](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-Update-x64.exe) |
+| Linux x64 · 3.3.5 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/xtalrefine-portable_3.3.5-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-linux-x64.tar.gz) |
+| Linux ARM64 · 3.3.5 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/xtalrefine-portable_3.3.5-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-linux-arm64.tar.gz) |
 
-[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/SHA256SUMS-linux.txt)
+[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/SHA256SUMS-linux.txt)
 
 ## 快速开始
 
 **Windows 与 Olex2**
 
-1. 关闭 Olex2。首次安装运行 **Setup**，从 3.1 至 3.3.2 升级运行 **Update**。
-2. 在安装向导中选择 Olex2 集成，确认 Olex2 安装目录并完成显卡检测。
+1. 关闭 Olex2。首次安装运行 **Setup**，从 3.1 至 3.3.4 升级运行 **Update**。
+2. 显卡检测通过后，从列表选择 Olex2，或浏览到 olex2.exe。切换目录时会移除旧启动项，修改前自动备份。受保护的目录需要管理员授权。
 3. 重新打开 Olex2，载入结构，在 **Work → Refine** 中选择 **XtalRefine**。
+
+在控制面板卸载 **XtalRefine GPU** 会同时移除关联插件。单独卸载 **XtalRefine for Olex2** 会保留引擎。旧版卸载器失效时，打开安装包，选择 **卸载已安装版本**。
 
 **Linux**
 
 在 Debian 或 Ubuntu 上，从下载目录运行以下命令安装并检查 GPU 环境。
 
 ```sh
-sudo apt install "./xtalrefine-portable_3.3.2-1_$(dpkg --print-architecture).deb"
+sudo apt install "./xtalrefine-portable_3.3.5-1_$(dpkg --print-architecture).deb"
 xtalrefine --doctor
 ```
 

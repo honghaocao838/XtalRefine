@@ -36,9 +36,9 @@ reflection_reports = importlib.reload(reflection_reports)
 import xtalrefine_mask as solvent_mask
 solvent_mask = importlib.reload(solvent_mask)
 
-VERSION = '0.14.0-beta.1+gpu.3.3.1'
+VERSION = '0.14.0-beta.1+gpu.3.3.5'
 # Portable 3.1 retains the original version in RES and reflection summaries.
-RESULT_VERSION = '0.14.0-beta.1'
+RESULT_VERSION = VERSION
 _BACKEND = 'gpu'
 _FULL_AUDIT = bool(getattr(sys, '_xtr_full_audit', False))
 _NATIVE_COMPAT = bool(getattr(sys, '_xtr_native_compat', False))
@@ -1413,15 +1413,15 @@ def install_program():
     if name not in registry.programs:
         program = ep.Program(name=name, program_type='refinement',
                              author='XtalRefine contributors',
-                             reference='XtalRefine 0.14.0-beta.1+gpu.3.3.1 full-matrix least-squares refinement engine',
-                             brief_reference='XtalRefine 0.14.0-beta.1+gpu.3.3.1',
+                             reference='XtalRefine 0.14.0-beta.1+gpu.3.3.5 full-matrix least-squares refinement engine',
+                             brief_reference='XtalRefine 0.14.0-beta.1+gpu.3.3.5',
                              execs=[_EXECUTABLE], phil_entry_name='ShelXL')
         method = copy.copy(registry.programs['ShelXL'].methods['Least Squares'])
         program.addMethod(method)
         registry.addProgram(program)
     # A hot reload must refresh the citations of an already registered program.
-    registry.programs[name].reference = 'XtalRefine 0.14.0-beta.1+gpu.3.3.1 full-matrix least-squares refinement engine'
-    registry.programs[name].brief_reference = 'XtalRefine 0.14.0-beta.1+gpu.3.3.1'
+    registry.programs[name].reference = 'XtalRefine 0.14.0-beta.1+gpu.3.3.5 full-matrix least-squares refinement engine'
+    registry.programs[name].brief_reference = 'XtalRefine 0.14.0-beta.1+gpu.3.3.5'
     _install_program_migration(olexex)
     cif_metadata.install(OV)
     reflection_reports.install(OV)
@@ -1466,7 +1466,7 @@ def install_program():
             OV.SetControlValue('SET_snum_refinement_PROGRAM', selected)
         except RuntimeError:
             pass  # Startup can precede creation of the HTML control.
-    print('XtalRefine 0.14.0-beta.1+gpu.3.3.1 registered. Use spy.xtr.output() for the full log.')
+    print('XtalRefine 0.14.0-beta.1+gpu.3.3.5 registered. Use spy.xtr.output() for the full log.')
     _emit_line('Backend = %s, full audit = %s. Use spy.xtr.device() and spy.xtr.audit(on/off).' %
           (_BACKEND, 'on' if _FULL_AUDIT else 'off'))
     if _BACKEND == 'gpu':

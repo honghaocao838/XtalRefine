@@ -1,2 +1,2 @@
-ad64695eae29ba93d299d52c8ecb51ac8a8e2f47f8a452fe64d3c2aeab6c5476  XtalRefine-GPU-3.3.4-Setup-x64.exe
-2cbd94831b22ef46b0d33250838223dd2d34925232c1d4e6e77b8e1eed8e5113  XtalRefine-GPU-3.3.4-Update-x64.exe
+aa7107f864610450a9f052cb440505ffd3d2cada4dfd64cfff45ee5c3104e4e0  XtalRefine-GPU-3.3.5-Setup-x64.exe
+6733d5acf89ca12316424a4d9e93e9e8ed33c197a976dfdb7b33664d0eb8a374  XtalRefine-GPU-3.3.5-Update-x64.exe

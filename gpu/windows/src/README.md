@@ -1,10 +1,16 @@
-# XtalRefine GPU 3.3.4 · Windows x64
+# XtalRefine GPU 3.3.5 · Windows x64
 
-安装包 3.3.4 沿用 3.3.1 精修引擎。打开 Olex2 并载入结构，在 Work → Refine 的程序列表中选择 XtalRefine。
+精修引擎和 Olex2 插件均为 3.3.5。打开 Olex2 并载入结构，在 Work → Refine 的程序列表中选择 XtalRefine。
 
 在 Work → Naming 中勾选 Automatic Hydrogen Naming，精修前将按母原子更新氢标签。取消勾选可保留自定义标签。
 
 修复 Olex2 1.5 在精修中导出 CIF 时可能出现的文本解包错误。
+
+## 切换 Olex2 和卸载
+
+关闭 Olex2 后运行升级包，在“选择安装内容”页选中目标目录，或浏览到 olex2.exe。切换时移除原目录的启动项，修改前自动备份。受保护的目录需要 Windows 管理员授权。
+
+在控制面板卸载 XtalRefine GPU 可同时移除关联的插件。仅卸载 XtalRefine for Olex2 会保留命令行引擎。旧版卸载器失效时，可运行本安装包，在第一页选择“卸载已安装版本”。项目文件和备份保留。
 
 ## 显卡与计算模式
 
@@ -38,7 +44,7 @@ cuBLAS 是 NVIDIA 提供的 GPU 线性代数库。XtalRefine 的原生 GPU FP64 
 
 ## GPU requirements
 
-The 3.3.4 installer includes the 3.3.1 engine. The table shows compiled targets, not a list of individually tested cards. Ozaki-7 requires a listed target of sm_80 or newer with at least 84 KiB of opt-in shared memory per block. Otherwise the engine uses native GPU FP64, which requires CUDA 12 cuBLAS and cuBLASLt. Reuse an existing pair or download the libraries in setup. No full CUDA Toolkit is required. CPU fallback is disabled.
+The 3.3.5 installer includes the 3.3.5 engine. The table shows compiled targets, not a list of individually tested cards. Ozaki-7 requires a listed target of sm_80 or newer with at least 84 KiB of opt-in shared memory per block. Otherwise the engine uses native GPU FP64, which requires CUDA 12 cuBLAS and cuBLASLt. Reuse an existing pair or download the libraries in setup. No full CUDA Toolkit is required. CPU fallback is disabled.
 
 Run `XtalRefine.exe --doctor` for diagnostics or `XtalRefine.exe --list-targets` for the embedded CUDA targets. Keep the launcher, app and .dotnet folders together.
 
@@ -48,8 +54,8 @@ Run `XtalRefine.exe --doctor` for diagnostics or `XtalRefine.exe --list-targets`
 
 ## 许可 / License
 
-GPU 3.3.4 采用 Academic Software License v1.0（ASL），仅限第 13 条规定的非商业学术用途。收费解析、商业产品研发等用途须另行取得授权。原有 MIT 授权及第三方条款继续有效。许可全文见同目录 LICENSE.txt。
+GPU 3.3.5 采用 Academic Software License v1.0（ASL），仅限第 13 条规定的非商业学术用途。收费解析、商业产品研发等用途须另行取得授权。原有 MIT 授权及第三方条款继续有效。许可全文见同目录 LICENSE.txt。
 
 This edition is licensed under the Academic Software License v1.0 for academic non-commercial use as defined in section 13, without warranty. Commercial use requires a separate license. Existing MIT grants and third-party terms remain in effect. See LICENSE.txt.
 
-[对应源码 / Corresponding source](https://github.com/honghaocao838/XtalRefine/tree/gpu-3.3.4)
+[对应源码 / Corresponding source](https://github.com/honghaocao838/XtalRefine/tree/gpu-3.3.5)
