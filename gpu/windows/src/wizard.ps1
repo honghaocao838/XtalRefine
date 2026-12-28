@@ -7,7 +7,7 @@ function L($cn,$en){if($zh){$cn}else{$en}}
 $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $cli=Get-ItemProperty "$reg\XtalRefinePortable31" -ErrorAction SilentlyContinue
 $previous=Get-ItemProperty "$reg\XtalRefineOlex32" -ErrorAction SilentlyContinue
-if(!$Root){$Root=if($cli){$cli.InstallLocation}elseif($previous){$previous.Engine}elseif($Kind -eq 'Update'){"$env:LOCALAPPDATA\Programs\XtalRefine Portable 3.1"}else{"$env:LOCALAPPDATA\Programs\XtalRefine GPU 3.3.5"}}
+if(!$Root){$Root=if($cli){$cli.InstallLocation}elseif($previous){$previous.Engine}elseif($Kind -eq 'Update'){"$env:LOCALAPPDATA\Programs\XtalRefine Portable 3.1"}else{"$env:LOCALAPPDATA\Programs\XtalRefine GPU 1.0.3"}}
 if(!$Olex -and $previous){$Olex=$previous.Olex2}
 $script:hosts=@()
 if($Olex -and ([IO.Path]::GetFileName($Olex) -ieq 'olex2.exe')){$Olex=Split-Path -LiteralPath $Olex}
@@ -63,7 +63,7 @@ $script:started=Get-Date
 $navy='#112C3D';$teal='#006F68';$ink='#162E3E';$muted='#506477';$light='#F0F5F7';$white='#FFFFFF'
 function C($v){[Drawing.ColorTranslator]::FromHtml($v)}
 $form=New-Object Windows.Forms.Form
-$form.Text='XtalRefine GPU 3.3.5'
+$form.Text='XtalRefine GPU 1.0.3'
 $form.StartPosition='CenterScreen'
 $form.FormBorderStyle='FixedDialog'
 $form.MaximizeBox=$false
@@ -91,7 +91,7 @@ function Box($kind,$parent,$x,$y,$w,$h,$txt='',$size=10,$color='#162E3E',$bold=$
 $rail=Box Panel $form 0 0 202 526
 $rail.BackColor=C $navy
 $null=Box Label $rail 24 24 174 38 'XtalRefine' 19 $white $true
-$null=Box Label $rail 26 65 160 24 'GPU    /    3.3.5' 10 '#75DACA' $true
+$null=Box Label $rail 26 65 160 24 'GPU    /    1.0.3' 10 '#75DACA' $true
 $items=@()
 $titles=@((L '环境检测' 'GPU check'),(L '安装内容' 'Components'),(L '安装结果' 'Finish'))
 for($i=0;$i -lt 3;$i++){
@@ -217,7 +217,7 @@ function StartCheck{
  if($Kind -eq 'Update' -and !(Test-Path -LiteralPath "$script:Root\XtalRefine.exe")){
   Busy $false
   $state.Text=L '请选择已有的 XtalRefine 目录' 'Locate your XtalRefine installation'
-  $note.Text=L '升级包适用于 3.1 至 3.3.4。首次安装请使用完整包。' 'This update requires an existing installation. For a first installation, use the full setup.'
+  $note.Text=L '升级包适用于 3.1 至 3.3.5。首次安装请使用完整包。' 'This update requires an existing installation. For a first installation, use the full setup.'
   $choose.Visible=$true;$go.Enabled=$false;$go.Text=L '下一步' 'Continue'
   return
  }
@@ -226,7 +226,7 @@ function StartCheck{
 function ShowOptions{
  Page 2 (L '选择安装内容' 'Choose components') (L '引擎用于 GPU 精修。安装插件后，可在 Olex2 中直接选择 XtalRefine。' 'The GPU engine runs refinements. The add-on puts XtalRefine in the Olex2 program list.')
  $existing=Test-Path -LiteralPath "$script:Root\XtalRefine.exe"
- $desc=if($existing){L '更新 GPU 精修引擎和使用说明' 'Update GPU engine and documentation'}else{L '安装 GPU 3.3.5 精修引擎' 'Install GPU 3.3.5 engine'}
+ $desc=if($existing){L '更新 GPU 精修引擎和使用说明' 'Update GPU engine and documentation'}else{L '安装 GPU 1.0.3 精修引擎' 'Install GPU 1.0.3 engine'}
  $null=Box Label $body 0 0 503 30 $desc 11 $ink $true
  if($existing){$intro.Text=L '升级后仅支持 GPU 精修。原有的项目和数据文件会保留。' 'This update requires GPU refinement. Existing project and data files are preserved.'}
  $script:rootBox=Box TextBox $body 1 43 401 32 $script:Root 9
@@ -235,7 +235,7 @@ function ShowOptions{
  $rootBox.ScrollBars='Vertical';$rootBox.WordWrap=$true
  $rb=Box Button $body 412 39 91 32 (L '更改' 'Change') 9 $teal
  $rb.Enabled=!$existing
- $rb.Add_Click({$p=Pick ([Environment]::GetFolderPath('LocalApplicationData'));if($p){$rootBox.Text=Join-Path $p 'XtalRefine GPU 3.3.5'}})
+ $rb.Add_Click({$p=Pick ([Environment]::GetFolderPath('LocalApplicationData'));if($p){$rootBox.Text=Join-Path $p 'XtalRefine GPU 1.0.3'}})
  $script:cb=Box CheckBox $body 1 96 500 33 (L '安装 Olex2 插件' 'Install the Olex2 add-on') 11 $ink $true
  $cb.Checked=$true;$cb.Enabled=!$previous
  $script:hostBox=Box ComboBox $body 1 134 401 32 '' 9
@@ -287,7 +287,7 @@ function UpdateHostHint {
 }
 function ShowFinish{
  Page 3 (L '安装完成' 'Installation complete') (L 'GPU 计算测试已通过。' 'GPU arithmetic tests passed.')
- $null=Row 0 (L '精修引擎' 'Engine') 'XtalRefine GPU 3.3.5'
+ $null=Row 0 (L '精修引擎' 'Engine') 'XtalRefine GPU 1.0.3'
  $null=Row 48 (L '计算模式' 'Mode') $script:mode
  $add=if($script:Olex){L '已安装' 'Installed'}else{L '未选择' 'Skipped'}
  $null=Row 96 (L 'Olex2 插件' 'Olex2 add-on') $add

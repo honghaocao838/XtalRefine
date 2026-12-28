@@ -16,11 +16,11 @@ if len(sys.argv) == 2:
 def checked(path, digest):
     data = Path(path).read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
-        sys.exit('Use the published 3.3.5 setup and matching GPU DLL.')
+        sys.exit('Use the published 1.0.3 setup and matching GPU DLL.')
     return data
 
 setup = checked(sys.argv[2], (here/'SHA256SUMS.txt').read_text()[:64])
-dll = checked(sys.argv[3], '58e643d41db338cbba31ef0e4207cc1087481193b4817987cb8b6696506d2186')
+dll = checked(sys.argv[3], '4609b6faca045ac3b0db112f8fd39a1e2b72251d266cc3e24780fdf6efeadb79')
 start = setup.index(b'PK\x03\x04')
 digest = '6580e6e3b6b011ca5bf300742a7e404012759449c982ac76566c5d9ed8dc22ee'
 size = 46732222

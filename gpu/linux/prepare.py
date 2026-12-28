@@ -24,10 +24,9 @@ for path in (gpu/"engine").glob("*.cs"):
         text = text.replace("80,86,89,90,100,103,120", "80,86,87,89,90,100,103,120,121")
         text = text.replace("80|86|89|90|100|103|120", "80|86|87|89|90|100|103|120|121")
         text = text.replace("capability==103?9", "capability==103||capability==121?9")
-        text = text.replace("+gpu.3.3.5\"", "+gpu.3.3.5.arm64\"")
         text = text.replace('+" x64 portable"', '+" ARM64 portable"')
     (out/"src"/path.name).write_text(text)
 shutil.copyfile(gpu/"windows/src/bridge/LICENSE.txt", out/"LICENSE.txt")
 shutil.copyfile(here/"README.md", out/"platform/PACKAGE.md")
 pack = out/"platform/pack.py"
-pack.write_text(pack.read_text().replace("XtalRefine-portable-3.1-", "XtalRefine-GPU-3.3.5-"))
+pack.write_text(pack.read_text().replace("XtalRefine-portable-3.1-", "XtalRefine-GPU-1.0.3-"))

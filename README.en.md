@@ -12,17 +12,17 @@ The GPU edition requires a compatible NVIDIA GPU and driver. It has no CPU fallb
 
 | Platform | Installer | Update / Archive |
 |---|---|---|
-| Windows x64 · 3.3.5 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-Setup-x64.exe) | [Update 3.1–3.3.4](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-Update-x64.exe) |
-| Linux x64 · 3.3.5 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/xtalrefine-portable_3.3.5-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-linux-x64.tar.gz) |
-| Linux ARM64 · 3.3.5 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/xtalrefine-portable_3.3.5-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/XtalRefine-GPU-3.3.5-linux-arm64.tar.gz) |
+| Windows x64 · 1.0.3 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Setup-x64.exe) | [Update 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Update-x64.exe) |
+| Linux x64 · 1.0.3 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-x64.tar.gz) |
+| Linux ARM64 · 1.0.3 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-arm64.tar.gz) |
 
-[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.5/SHA256SUMS-linux.txt)
+[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
 
 ## Quick start
 
 **Windows with Olex2**
 
-1. Close Olex2. Run **Setup** for a new installation or **Update** to upgrade from versions 3.1 through 3.3.4.
+1. Close Olex2. Run **Setup** for a new installation or **Update** to upgrade from versions 3.1 through 3.3.5.
 2. After the GPU check, select Olex2 from the list or browse to olex2.exe. Switching removes the previous startup entry. Setup backs up the script and requests permission for protected folders.
 3. Restart Olex2, load a structure and choose **XtalRefine** under **Work → Refine**.
 
@@ -33,7 +33,7 @@ Uninstall XtalRefine GPU to remove both components, or XtalRefine for Olex2 to r
 On Debian or Ubuntu, run these commands from the download directory to install the package and check your GPU environment.
 
 ```sh
-sudo apt install "./xtalrefine-portable_3.3.5-1_$(dpkg --print-architecture).deb"
+sudo apt install "./xtalrefine-portable_1.0.3-1_$(dpkg --print-architecture).deb"
 xtalrefine --doctor
 ```
 

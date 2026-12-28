@@ -8,15 +8,15 @@ try {
   $root=Split-Path -LiteralPath $PSScriptRoot
   foreach($pair in @(
     @('XtalRefine.exe','680a4cb1aeb7e18260a2baf609398402c4caaae6d7735b01d4fe5b2d6acf8c4e'),
-    @('app\XtalRefine.dll','58e643d41db338cbba31ef0e4207cc1087481193b4817987cb8b6696506d2186'))){
+    @('app\XtalRefine.dll','4609b6faca045ac3b0db112f8fd39a1e2b72251d266cc3e24780fdf6efeadb79'))){
     $sha=[Security.Cryptography.SHA256]::Create()
     $stream=[IO.File]::OpenRead((Join-Path $root $pair[0]))
     try { $digest=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace("-","") } finally { $stream.Dispose(); $sha.Dispose() }
-    if($digest -ne $pair[1]){throw 'GPU 3.3 engine verification failed.'}
+    if($digest -ne $pair[1]){throw 'GPU engine verification failed.'}
   }
   $exe=Join-Path $root 'XtalRefine.exe'
   $v=& $exe --version
-  if($LASTEXITCODE -ne 0 -or $v -ne 'XtalRefine 0.14.0-beta.1+gpu.3.3.5'){throw 'Engine version mismatch.'}
+  if($LASTEXITCODE -ne 0 -or $v -ne 'XtalRefine 1.0.3'){throw 'Engine version mismatch.'}
   & $exe --verify-package
   if($LASTEXITCODE -ne 0){throw 'Engine verification failed.'}
  }

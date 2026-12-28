@@ -7,7 +7,7 @@ $key="$reg\XtalRefineOlex32"
 $log="$env:TEMP\XtalRefine-GPU.log"
 function Register($k,$dir,$title){
  if(!(Test-Path $k)){New-Item $k | Out-Null}
- foreach($pair in @{DisplayName=$title;DisplayVersion='3.3.5';InstallLocation=$dir;UninstallString=('"'+$dir+'\Uninstall.exe"')}.GetEnumerator()){
+ foreach($pair in @{DisplayName=$title;DisplayVersion='1.0.3';InstallLocation=$dir;UninstallString=('"'+$dir+'\Uninstall.exe"')}.GetEnumerator()){
   Set-ItemProperty $k $pair.Key $pair.Value
  }
 }
@@ -48,15 +48,15 @@ try{
  if($LASTEXITCODE){throw 'Engine update failed.'}
  if($new -or $engine){
   Copy-Item -LiteralPath "$PSScriptRoot\Uninstall.exe" -Destination "$Root\Uninstall.exe" -Force
-  Register $cli $Root 'XtalRefine GPU 3.3.5'
-  $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'XtalRefine GPU 3.3.5'
+  Register $cli $Root 'XtalRefine GPU 1.0.3'
+  $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'XtalRefine GPU 1.0.3'
   [void][IO.Directory]::CreateDirectory($menu)
   $lnk=(New-Object -ComObject WScript.Shell).CreateShortcut("$menu\XtalRefine CLI.lnk")
   $lnk.TargetPath=$env:ComSpec
   $lnk.Arguments='/D /K ".\XtalRefine.exe --help"'
   $lnk.WorkingDirectory=$Root
   $lnk.Save()
-  if($engine -and $engine.DisplayName -match '^XtalRefine GPU 3\.3(\.\d+)?$' -and $engine.DisplayName -ne 'XtalRefine GPU 3.3.5'){
+  if($engine -and $engine.DisplayName -match '^XtalRefine GPU 3\.3(\.\d+)?$' -and $engine.DisplayName -ne 'XtalRefine GPU 1.0.3'){
    $oldMenu=Join-Path ([Environment]::GetFolderPath('Programs')) $engine.DisplayName
    if([IO.File]::Exists("$oldMenu\XtalRefine CLI.lnk")){[IO.File]::Delete("$oldMenu\XtalRefine CLI.lnk")}
    if([IO.Directory]::Exists($oldMenu) -and ![IO.Directory]::GetFileSystemEntries($oldMenu).Length){[IO.Directory]::Delete($oldMenu)}
