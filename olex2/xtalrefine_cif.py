@@ -403,7 +403,14 @@ def select_block(model, name, source):
 def _text(value, key):
     from CifInfo import unicode_to_cif
     value = str(value).replace('\r\n', '\n').replace('\r', '\n')
-    value, unsupported = unicode_to_cif(value)
+    converted = unicode_to_cif(value)
+    # Olex2 1.5 returns text alone. Never unpack a string, even if it has
+    # exactly two characters. Legacy converters leave unknown Unicode intact.
+    if isinstance(converted, str):
+        value = converted
+        unsupported = [ch for ch in value if not ch.isascii()]
+    else:
+        value, unsupported = converted
     if unsupported:
         raise ValueError('CIF 1.1 cannot represent characters %s in %s; use CIF text notation' %
                          (''.join(sorted(set(unsupported))), key))

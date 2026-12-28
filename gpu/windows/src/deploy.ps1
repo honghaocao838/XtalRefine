@@ -7,7 +7,7 @@ $key="$reg\XtalRefineOlex32"
 $log="$env:TEMP\XtalRefine-GPU.log"
 function Register($k,$dir,$title){
  if(!(Test-Path $k)){New-Item $k | Out-Null}
- foreach($pair in @{DisplayName=$title;DisplayVersion='3.3.3';InstallLocation=$dir;UninstallString=('"'+$dir+'\Uninstall.exe"')}.GetEnumerator()){
+ foreach($pair in @{DisplayName=$title;DisplayVersion='3.3.4';InstallLocation=$dir;UninstallString=('"'+$dir+'\Uninstall.exe"')}.GetEnumerator()){
   Set-ItemProperty $k $pair.Key $pair.Value
  }
 }
@@ -28,8 +28,8 @@ try{
  if($LASTEXITCODE){throw 'Engine update failed.'}
  if($new){
   Copy-Item -LiteralPath "$PSScriptRoot\Uninstall.exe" -Destination $Root
-  Register $cli $Root 'XtalRefine GPU 3.3.3'
-  $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'XtalRefine GPU 3.3.3'
+  Register $cli $Root 'XtalRefine GPU 3.3.4'
+  $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'XtalRefine GPU 3.3.4'
   [void][IO.Directory]::CreateDirectory($menu)
   $lnk=(New-Object -ComObject WScript.Shell).CreateShortcut("$menu\XtalRefine CLI.lnk")
   $lnk.TargetPath=$env:ComSpec
@@ -37,8 +37,8 @@ try{
   $lnk.WorkingDirectory=$Root
   $lnk.Save()
  }elseif($engine){
-  Set-ItemProperty $cli DisplayName 'XtalRefine GPU 3.3.3'
-  Set-ItemProperty $cli DisplayVersion '3.3.3'
+  Set-ItemProperty $cli DisplayName 'XtalRefine GPU 3.3.4'
+  Set-ItemProperty $cli DisplayVersion '3.3.4'
  }
  if(Test-Path -LiteralPath "$PSScriptRoot\tested.txt"){
   $selected=[IO.File]::ReadAllText("$PSScriptRoot\tested.txt")

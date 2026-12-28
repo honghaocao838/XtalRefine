@@ -44,6 +44,26 @@ def bridge_without_host():
 
 
 bridge = bridge_without_host()
+
+
+class CifTextCompatibility(unittest.TestCase):
+    def test_legacy_converter(self):
+        converter = SimpleNamespace(unicode_to_cif=lambda text: text)
+        with mock.patch.dict(sys.modules, {'CifInfo': converter}):
+            for value in ('?', 'Mo', 'Mo Kalpha', 'line1\r\nline2'):
+                self.assertEqual(bridge.cif_metadata._text(value, '_test'), value.replace('\r\n', '\n'))
+            with self.assertRaisesRegex(ValueError, 'CIF 1.1.*_test'):
+                bridge.cif_metadata._text('\u6676', '_test')
+
+    def test_pair_converter(self):
+        converter = SimpleNamespace(unicode_to_cif=lambda text: ('converted', []))
+        with mock.patch.dict(sys.modules, {'CifInfo': converter}):
+            self.assertEqual(bridge.cif_metadata._text('original', '_test'), 'converted')
+            converter.unicode_to_cif = lambda text: (text, ['x'])
+            with self.assertRaisesRegex(ValueError, 'CIF 1.1.*_test'):
+                bridge.cif_metadata._text('example', '_test')
+
+
 FAKE = """
 import sys
 mode = sys.argv[-1]

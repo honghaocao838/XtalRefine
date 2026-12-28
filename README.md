@@ -12,7 +12,7 @@ Windows 用户可以直接在 Olex2 中精修。Windows 和 Linux 都提供命�
 
 | 平台 | 安装包 | 升级包或免安装版 |
 |---|---|---|
-| Windows x64 · 3.3.3 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.3/XtalRefine-GPU-3.3.3-Setup-x64.exe) | [Update 3.1–3.3.2](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.3/XtalRefine-GPU-3.3.3-Update-x64.exe) |
+| Windows x64 · 3.3.4 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.4/XtalRefine-GPU-3.3.4-Setup-x64.exe) | [Update 3.1–3.3.3](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.4/XtalRefine-GPU-3.3.4-Update-x64.exe) |
 | Linux x64 · 3.3.2 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-x64.tar.gz) |
 | Linux ARM64 · 3.3.2 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-arm64.tar.gz) |
 
