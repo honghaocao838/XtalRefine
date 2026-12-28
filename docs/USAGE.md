@@ -1,6 +1,6 @@
 # Refinement guide
 
-[Home](../README.md) · [Olex2](archive/INSTALL.md) · [Known issues](KNOWN_ISSUES.md)
+[Home](../README.md) 路 [Olex2](archive/INSTALL.md) 路 [Known issues](KNOWN_ISSUES.md)
 
 ## Start from an input pair
 
@@ -26,6 +26,12 @@ For a masked model keep the corresponding mask files with the reflections. Provi
 | `--require-convergence` | Return code 3 when the result is saved but the shift tests did not pass. |
 
 For an existing ABIN model, prefer a matching `.fab` for reproducible comparisons. `--compute-mask olex2` calls the user's Olex2 installation, located through `OLEX2_DIR` or the search path. `--compute-mask platon` requires the user's PLATON program, located through `PLATON_EXE` or the search path. These optional workflows run external software locally. Use a trusted installation and review its mask diagnostics.
+
+## Olex2 output in the next Windows build
+
+The Olex2 add-on defaults to the **XtalRefine table**. Select **XL multiline** on the installer’s Components page for one block per cycle. Both formats show XtalRefine results after each accepted step. The final shift/esd uses the final uncertainties. Changing the display does not change refinement, files or the full console log. Updates keep the saved choice.
+
+The default `spy.xtr.audit(normal)` keeps diagnostic CSVs in `olex2/XtalRefine` if the project already has an `olex2` directory, otherwise in `XtalRefine`. Use `spy.xtr.audit(on)` for the full audit or `spy.xtr.audit(off)` for no CSVs. These commands apply to the current session. The Windows GPU CLI supports `--no-csv`, which also enables `--fast-io`.
 
 ## Read the result
 

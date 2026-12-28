@@ -23,7 +23,7 @@ public sealed class AbsoluteResult {
  public static bool Finite(double x){return !double.IsNaN(x)&&!double.IsInfinity(x);}
  public static string Format(double value,double su){return Finite(value)&&Finite(su)?CifOutput.WithSu(value,su):"n/a";}
  public string Details {get{return (HasFlack?"Flack x "+FlackMethod+". ":"")+"Hooft y: Gaussian Bijvoet-difference likelihood (Hooft, Straver & Spek, 2008, J. Appl. Cryst. 41, 96-103), unbounded Gaussian parameter; "+Pairs.Count+" measured acentric Bijvoet pairs. P2 compares untwinned original/inverted structures with equal priors; P3 additionally includes a 50:50 inversion twin, with equal discrete priors. No automatic error rescaling, outlier rejection or Student-t model. "+Reason;}}
- public void Write(string stem){
+ public void Write(string stem,bool noCsv=false){
   var text=new StringBuilder();
   text.AppendLine(Details);
   if(HasParsons){
@@ -35,6 +35,7 @@ public sealed class AbsoluteResult {
   text.AppendLine("P2(true/inverted) = "+P2True.ToString("G12",Model.CI)+" / "+P2False.ToString("G12",Model.CI));
   text.AppendLine("P3(true/inverted/racemic twin) = "+P3True.ToString("G12",Model.CI)+" / "+P3False.ToString("G12",Model.CI)+" / "+P3Twin.ToString("G12",Model.CI));
   File.WriteAllText(stem+".absolute.txt",text.ToString(),new UTF8Encoding(false));
+  if(noCsv)return;
   const string header="h,k,l,I_plus,sigma_plus,I_minus,sigma_minus,I_calc_plus,I_calc_minus,delta_observed,delta_calculated,sigma_delta\n";
   if(Pairs.Count==0){File.WriteAllText(stem+".absolute.csv",header,new UTF8Encoding(false));return;}
   // Format independent ranges in parallel but emit in the original pair

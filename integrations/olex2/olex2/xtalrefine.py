@@ -40,10 +40,21 @@ VERSION = '1.0.3'
 # Portable 3.1 retains the original version in RES and reflection summaries.
 RESULT_VERSION = VERSION
 _BACKEND = 'gpu'
-_FULL_AUDIT = bool(getattr(sys, '_xtr_full_audit', False))
+_CSV_MODE = getattr(sys, '_xtr_csv_mode', 'normal')
+_FULL_AUDIT = _CSV_MODE == 'on'
 _NATIVE_COMPAT = bool(getattr(sys, '_xtr_native_compat', False))
 _PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXECUTABLE = os.path.join(os.path.dirname(_PACKAGE), 'XtalRefine.exe')
+def _installed_output_style(folder):
+    """Existing bridges without a saved preference use the original table."""
+    try:
+        with open(os.path.join(folder, 'output-style.txt'), encoding='utf-8-sig') as settings:
+            return 'xl' if settings.read(32).strip().lower() == 'xl' else 'table'
+    except (OSError, UnicodeError):
+        return 'table'
+
+
+_OUTPUT_STYLE = _installed_output_style(_PACKAGE)
 _RUNNING = False
 _LAST_LOG = globals().get('_LAST_LOG')
 _WORKER = globals().get('_WORKER')
@@ -422,10 +433,19 @@ _SHIFT_LINES = ('Mean shift/esd', 'Mean shift/s.u.', 'Max. shift =', 'Max. dU ='
 
 
 def _live_line(line):
-    """One row per accepted step. Earlier shift/esd estimates stay in the log."""
+    """Show accepted steps in the selected console format."""
     cycle = _CYCLE.match(line)
     if cycle:
         number, wr2, r1, goof, tail = cycle.groups()
+        if _OUTPUT_STYLE == 'xl':
+            # Engine cycles describe accepted steps. Per-cycle esds are
+            # retrospective, so only show the actual final shift/esd below.
+            _emit_line('wR2 = %s after cycle %3s' % (wr2, number))
+            _emit_line('GooF = S = %s' % goof)
+            movement = tail.lstrip(' |').strip()
+            if movement:
+                _emit_line(movement)
+            return
         if int(number) == 1:
             _emit_line('Cycle    R1(obs)       wR2      GooF')
         # Remove only the two known movement fields. Preserve damping, twin
@@ -435,50 +455,125 @@ def _live_line(line):
         _emit_line(('%5s %10s %9s %9s  %s' % (number, r1, wr2, goof, extras)).rstrip())
     elif line.startswith('Cycle shifts using final esds'):
         return
-    elif line.startswith('Review: XTR status cycle_limit |'):
-        # Keep the undamped check distinct from the final accepted shift.
-        match = re.fullmatch(r'Review: XTR status cycle_limit \| lambda \S+ \| max undamped '
-                             r'unconstrained shift/s.u. (\S+) \| min U (\S+) A\^2 \| undamped parameter (.+)', line)
-        _emit_line(('Review: undamped shift/s.u. %s, min U %s A^2, parameter %s' %
-                    match.groups()) if match else line)
+    elif line.startswith('Review: XTR status '):
+        # Routine convergence details remain in the unmodified console log.
+        if ' | projected trials ' in line:
+            _emit_line('Projected trials: ' + line.split(' | projected trials ', 1)[1])
+        return
+    elif line.startswith('Review: Zero-cycle evaluation.'):
+        _emit_line(line.replace('Review: Zero-cycle evaluation. Convergence was not tested.',
+                                'Zero cycles. Convergence not tested.', 1))
+    elif line.startswith('WARNING: Worker warm-up incomplete'):
+        return  # Startup timing only. The worker repeats this message on every job.
+    elif line.startswith('WARNING: Cycle limit reached'):
+        return
+    elif re.match(r'(?i)^\s*(?:\*\*\s*)?(?:warn(?:ing)?|review|notice)\b', line):
+        _model_note(line)
+    elif line.startswith('Shift convergence halted:'):
+        _emit_line('Stopped: ' + line.partition(':')[2].strip())
+    elif line.startswith('No improving '):
+        _emit_line('Last step: ' + line)
     elif line.startswith('Data:'):
         _emit_line(line)
     elif line.startswith('Model:'):
         _emit_line(line.split(', WGHT ', 1)[0])
-    elif (line.startswith(('Cycle ', 'XtalRefine ', 'WARNING', '** Warning', 'ERROR', 'Note:', 'NOTE:',
-                           'Applied ', 'No improving ', 'Shift convergence halted:', 'Solvent mask:'))
-          or re.match(r'(?i)^\s*(?:review|warn(?:ing)?|error|fatal|notice)\b', line)):
+    elif (line.startswith(('Cycle ', 'XtalRefine ', 'Note:', 'NOTE:', 'Applied ', 'Solvent mask:'))
+          or re.match(r'(?i)^\s*(?:error|fatal)\b', line)):
         _emit_line(line)
+
+
+def _run_display_job(args, log_path):
+    # Defer model notes until the cycles have printed. Errors stay immediate.
+    notes = {}
+    def display(line):
+        if re.match(r'(?i)^\s*(?:\*\*\s*)?(?:warn(?:ing)?|review|notice)\b', line):
+            notes[line] = None
+        else:
+            _live_line(line)
+    try:
+        return _run_worker_job(args, log_path, display, _refresh_ui)
+    finally:
+        for line in notes:
+            _live_line(line)
+
+
+def _model_note(line):
+    """Use normal XL text for model notes. Keep serious diagnostics prominent."""
+    if line.startswith('WARNING: starting NPD '):
+        _emit_line('Starting model: NPD ' + line[len('WARNING: starting NPD '):])
+        return
+    if re.search(r'(?i)\b(?:NPD|rank deficient|non-positive|uncertainties unavailable|singular)\b', line):
+        _emit_line(line)
+        return
+    body = re.sub(r'(?i)^\s*(?:\*\*\s*)?(?:warn(?:ing)?|review|notice)\b[: ]*', '', line)
+    _emit_line('Check: ' + (body[:-3] if body.endswith(' **') else body))
 
 
 def _report_shifts(log):
     for row in dict.fromkeys(line.strip() for line in log.splitlines()):
+        if re.fullmatch(r'Shift check: \d+ of \d+ parameters have \|shift/esd\| >= 0\.005\.', row):
+            continue
+        if row.startswith('Shift/esd unavailable (zero cycles, evaluation only)'):
+            continue
         if row.startswith(_SHIFT_LINES):
             _emit_line(row)
+
+
+_STATUS_TEXT = {
+    'boundary_review': 'Check parameter bounds. Reported esds do not include boundary effects.',
+    'damping_review': 'Strong damping. Check the undamped shifts in spy.xtr.output()',
+    'small_step_residual_gradient': 'Applied shifts are small. Undamped shifts still exceed the limit.',
+    'stationarity_unavailable': 'The undamped shift could not be calculated.',
+    'no_acceptable_step': 'No improving step. Last accepted model retained.',
+}
 
 
 def _final_report(log, quality, note, cif):
     """Report final statistics and safety checks without replaying cycles."""
     if note:
-        _emit_line(note)
+        if re.match(r'(?i)^(?:warning|review)\b', note):
+            _model_note(note)
+        else:
+            _emit_line(note)
     rows = log.splitlines()
+    _report_shifts(log)
     elapsed = ''
+    peaks = []
     for line in rows:
         if line.startswith(('wR2 = ', 'R1 = ', 'Flack x =', 'Hooft y =', 'Twin BASF =', 'Extinction x =')):
-            _emit_line(line.split(' [', 1)[0].replace('GooF = S = ', 'GooF = '))
+            _emit_line(line.split(' [', 1)[0])
+        elif line.startswith(('Highest peak ', 'Deepest hole ')):
+            peak = re.match(r'^(Highest peak|Deepest hole)\s+([-+.0-9Ee]+)', line)
+            if peak:
+                peaks.append('%s %s' % peak.groups())
         elif line.startswith('Total elapsed time:'):
-            elapsed = line.replace('Total elapsed time:', 'Time:', 1)
-    _report_shifts(log)
+            elapsed = line
+    if peaks:
+        _emit_line('     '.join(peaks) + ' e/A^3')
     lo = quality.get('minimum_adp_eigenvalue_A2')
-    if isinstance(lo, (int, float)) and lo <= 0:
-        _emit_line('WARNING NPD: min U = %.6g A^2. Check element, SOF and ADP restraints.' % lo)
     status = quality.get('termination_reason') or 'unknown'
+    if (isinstance(lo, (int, float)) and lo <= 0) or status == 'npd_review':
+        if not any('atom(s) NPD' in row for row in rows):
+            value = 'min U = %.6g A^2. ' % lo if isinstance(lo, (int, float)) else ''
+            _emit_line('WARNING NPD: ' + value + 'Check element, SOF and ADP restraints.')
+    if status in ('damping_review', 'small_step_residual_gradient', 'boundary_review'):
+        shift = quality.get('max_undamped_unconstrained_shift_over_su')
+        if isinstance(shift, (int, float)):
+            _emit_line('Maximum undamped shift/esd = %.5g' % shift)
     if status == 'cycle_limit':
-        _emit_line('WARNING: Cycle limit reached. Check parameter shifts with spy.xtr.shifts()')
-    else:
-        _emit_line('XTR: ' + status)
-    _emit_line('   '.join(x for x in (elapsed, 'CIF written' if cif else 'No CIF',
-                                      'Full log: spy.xtr.output()') if x))
+        cycles = quality.get('accepted_cycles')
+        count = (' after %d cycle%s' % (cycles, '' if cycles == 1 else 's')) if cycles else ''
+        _emit_line('Not yet converged%s. See spy.xtr.shifts()' % count)
+    elif status == 'evaluation_only':
+        if 'Zero-cycle evaluation.' not in log:
+            _emit_line('Zero cycles. Convergence not tested.')
+    elif status not in ('shift_tests_passed', 'npd_review'):
+        if status != 'no_acceptable_step' or 'No improving valid step found' not in log:
+            _emit_line(_STATUS_TEXT.get(status, 'Check refinement status: ' + status.replace('_', ' ')))
+    end = 'Refinement finished.' if status == 'shift_tests_passed' else ''
+    footer = '    '.join(x for x in (end, 'CIF written.' if cif else '', elapsed) if x)
+    if footer:
+        _emit_line(footer)
 
 
 def _refresh_ui():
@@ -737,18 +832,18 @@ def backend(value=None):
 
 
 def audit(value=None):
-    """Set full reflection/selection CSV and LIST 4 sidecar export for this session."""
-    global _FULL_AUDIT
+    """Choose normal diagnostic CSVs, on for full audit, or off for no CSVs."""
+    global _FULL_AUDIT, _CSV_MODE
     if value is not None:
         option = str(value).strip().lower()
-        if _RUNNING or option not in ('1', 'on', 'true', 'yes', '0', 'off', 'false', 'no'):
-            print('Choose on or off while no refinement is running.')
+        if _RUNNING or option not in ('normal', '1', 'on', 'true', 'yes', '0', 'off', 'false', 'no'):
+            print('Choose normal, on or off while no refinement is running.')
             return False
         _FULL_AUDIT = option in ('1', 'on', 'true', 'yes')
-        sys._xtr_full_audit = _FULL_AUDIT
-    state = 'on' if _FULL_AUDIT else 'off'
-    print('XtalRefine full audit = ' + state)
-    return state
+        _CSV_MODE = 'normal' if option == 'normal' else ('on' if _FULL_AUDIT else 'off')
+        sys._xtr_csv_mode = _CSV_MODE
+    print('XtalRefine CSV mode = ' + _CSV_MODE)
+    return _CSV_MODE
 
 
 def refine(cycles=10, backend=None, normal_scattering='false', optimize_weights=None, max_peaks=None, force_cif=False, tabulated_mu=False):
@@ -792,6 +887,7 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
     committed = False
     prior_ins = None
     saved_ins_sha = None
+    mask_before = None
     try:
         cycles = int(cycles)
         backend = 'gpu' if str(backend).lower() == 'auto' else str(backend).lower()
@@ -840,8 +936,12 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
         # Match Olex2 before either the mask snapshot or the final INS export.
         if str(OV.GetParam('snum.auto_hydrogen_naming', True)).strip().lower() in ('true', '1', 'yes', 'on'):
             olx.FixHL()
+        mask_before = (getattr(olx, 'current_mask', None),
+                       OV.GetParam('snum.refinement.use_solvent_mask', False),
+                       OV.GetParam('snum.refinement.recompute_mask_before_refinement_prg', 'Olex2'),
+                       OV.GetParam('snum.masks.update_cif', False))
         mask_state = solvent_mask.prepare_for_refinement(
-            OV, olx, original, hkl, _emit_line, jobdir, backend=backend
+            OV, olx, original, hkl, _emit_line, jobdir, backend=backend, executable=_EXECUTABLE
         )
         hkl = mask_state['hkl_path']
         import History
@@ -886,13 +986,13 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
         metadata = _cif_metadata(original) if generate_cif else None
         workflow.manifest(jobdir, status='running', original=original, result=target + '.res',
                           hkl=published_hkl, fab=mask_state.get('fab_path'),
-                          mask_program=mask_state.get('program'), backend=backend, full_audit=_FULL_AUDIT, cif=generate_cif, cycles=cycles, peak_note=site_note)
+                          mask_program=mask_state.get('program'), backend=backend, full_audit=_FULL_AUDIT, csv_mode=_CSV_MODE, cif=generate_cif, cycles=cycles, peak_note=site_note)
         with open(ins, 'w', encoding='utf-8') as stream:
             stream.write(text)
         command = [_EXECUTABLE, ins, '--backend', backend,
                    '--cycles', str(cycles), '--output', base, '--hkl', hkl]
         if not _FULL_AUDIT:
-            command.append('--fast-io')
+            command.append('--no-csv' if _CSV_MODE == 'off' else '--fast-io')
         if mask_state.get('active') and mask_state.get('fab_path'):
             command.extend(['--fab', mask_state['fab_path']])
         if str(force_cif).lower() in ('true', '1', 'yes'):
@@ -909,7 +1009,7 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
         if str(normal_scattering).lower() in ('true', '1', 'yes'):
             command.append('--normal-scattering')
         _LAST_LOG = snapshot_base + '.console.txt'
-        returncode, log, backend = _run_worker_job(command[1:], _LAST_LOG, _live_line, _refresh_ui)
+        returncode, log, backend = _run_display_job(command[1:], _LAST_LOG)
         if site_note:
             with open(_LAST_LOG, 'a', encoding='utf-8') as stream:
                 stream.write(site_note + '\n')
@@ -928,7 +1028,7 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
         if quality.get('covariance_valid') is not True:
             _report_shifts(log)
             reason = str(quality.get('termination_reason') or 'missing covariance status')
-            raise RuntimeError('WARNING: no valid covariance (' + reason +
+            raise RuntimeError('No valid covariance (' + reason +
                                '). Standard uncertainties unavailable. Existing results retained; inspect ' + result_dir)
         if _FULL_AUDIT:
             for suffix in ('.reflections.csv', '.reflection_selection.csv', '.intensities.fcf'):
@@ -974,6 +1074,10 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
             if '.hkl' in prepared or '.fab' in prepared:
                 reflection_reports.validate_inputs(snapshot, prepared.get('.hkl', hkl),
                                                    prepared.get('.fab', mask_state.get('fab_path')))
+            if snapshot.get('sqf_sha256'):
+                for ext in ('_sqd.sqf', '_sq.sqf', '.sqf'):
+                    if ext in prepared and reflection_reports.digest(prepared[ext]) != snapshot['sqf_sha256']:
+                        raise RuntimeError('Mask SQF changed during refinement. Existing results retained.')
             if reflection_reports.digest(result) != snapshot['res_sha256']:
                 raise RuntimeError('Staged RES changed during publication')
         workflow.publish(base, target, jobdir, extras, guard=guard,
@@ -989,7 +1093,7 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
                               termination_reason=quality.get('termination_reason'),
                               previous_refinement_status=quality.get('previous_refinement_status'),
                               hkl=published_hkl, fab=mask_state.get('fab_path'),
-                              mask_program=mask_state.get('program'), backend=backend, full_audit=_FULL_AUDIT, cif=generate_cif, cycles=cycles, peak_note=site_note)
+                              mask_program=mask_state.get('program'), backend=backend, full_audit=_FULL_AUDIT, csv_mode=_CSV_MODE, cif=generate_cif, cycles=cycles, peak_note=site_note)
             workflow.clean_work(workdir)
             os.rmdir(result_dir)  # Private, empty after successful publication.
         except OSError as error:
@@ -1046,7 +1150,18 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
         if jobdir:
             with open(os.path.join(jobdir, 'bridge-error.txt'), 'w', encoding='utf-8') as stream:
                 stream.write(traceback.format_exc())
-            workflow.manifest(jobdir, status='published_reload_failed' if committed else 'failed', original=original, backend=backend, full_audit=_FULL_AUDIT, error=str(error))
+            workflow.manifest(jobdir, status='published_reload_failed' if committed else 'failed', original=original, backend=backend, full_audit=_FULL_AUDIT, csv_mode=_CSV_MODE, error=str(error))
+    if not committed and mask_before is not None:
+        try:
+            if os.path.normcase(workflow.working_base(OV.FileFull())) == os.path.normcase(target):
+                olx.current_mask = mask_before[0]
+                for key, value in zip(('snum.refinement.use_solvent_mask',
+                                       'snum.refinement.recompute_mask_before_refinement_prg',
+                                       'snum.masks.update_cif'), mask_before[1:]):
+                    if value is not None:
+                        OV.SetParam(key, value)
+        except Exception as error:
+            _emit_line('Check solvent mask settings after failed refinement: ' + str(error))
     # File() adopts its output path. Keep the edited snapshot in history but
     # recover the old INS on a failed publication, unless someone else edited it.
     if not committed and prior_ins and os.path.isfile(prior_ins):
@@ -1151,32 +1266,36 @@ def _install_map_and_platon_hooks():
         pass
 
 
+def _request_mask(program, cycles):
+    if _RUNNING:
+        return False
+    keys = ('snum.refinement.recompute_mask_before_refinement_prg',
+            'snum.refinement.recompute_mask_before_refinement',
+            'snum.refinement.use_solvent_mask')
+    previous = [OV.GetParam(key) for key in keys]
+    current = workflow.working_base(OV.FileFull())
+    for key, value in zip(keys, (program, True, True)):
+        OV.SetParam(key, value)
+    result = refine(cycles)
+    if not result and workflow.working_base(OV.FileFull()) == current:
+        for key, value in zip(keys, previous):
+            if value is not None:
+                OV.SetParam(key, value)
+    return result
+
+
 def mask(cycles=10, radius=None, truncation=None):
     """Compute/update Olex2 Solvent Mask (smtbx.masks) and refine with ABIN."""
     if radius is not None:
         OV.SetParam('snum.masks.solvent_radius', float(radius))
     if truncation is not None:
         OV.SetParam('snum.masks.shrink_truncation_radius', float(truncation))
-    OV.SetParam('snum.refinement.recompute_mask_before_refinement_prg', 'Olex2')
-    OV.SetParam('snum.refinement.recompute_mask_before_refinement', True)
-    OV.SetParam('snum.refinement.use_solvent_mask', True)
-    try:
-        olx.AddIns('ABIN', q=True)
-    except Exception:
-        pass
-    return refine(cycles)
+    return _request_mask('Olex2', cycles)
 
 
 def squeeze(cycles=10):
     """Compute/update PLATON/SQUEEZE mask and refine with ABIN."""
-    OV.SetParam('snum.refinement.recompute_mask_before_refinement_prg', 'Platon')
-    OV.SetParam('snum.refinement.recompute_mask_before_refinement', True)
-    OV.SetParam('snum.refinement.use_solvent_mask', True)
-    try:
-        olx.AddIns('ABIN', q=True)
-    except Exception:
-        pass
-    return refine(cycles)
+    return _request_mask('Platon', cycles)
 
 
 OV.registerFunction(backend, False, 'xtr')
@@ -1368,7 +1487,6 @@ def click():
         return OV.cmd('refine')
     if _RUNNING:
         return False
-    _emit_line('Refinement requested: %s cycles' % OV.GetParam('snum.refinement.max_cycles', 10))
     for command in ('xgrid.Visible(false)', 'spy.gui.maps.MapView(off)', 'mode off', 'user filepath()'):
         OV.cmd(command)
     if not RunPrg.AnalyseRefinementSource():
@@ -1493,8 +1611,8 @@ def install_program():
         except RuntimeError:
             pass  # Startup can precede creation of the HTML control.
     print('XtalRefine 1.0.3 registered. Use spy.xtr.output() for the full log.')
-    _emit_line('Backend = %s, full audit = %s. Use spy.xtr.device() and spy.xtr.audit(on/off).' %
-          (_BACKEND, 'on' if _FULL_AUDIT else 'off'))
+    _emit_line('Backend = %s, CSV mode = %s. Use spy.xtr.device() and spy.xtr.audit(normal/on/off).' %
+          (_BACKEND, _CSV_MODE))
     if _BACKEND == 'gpu':
         threading.Thread(target=_prewarm_worker, name='XtalRefine-prewarm', daemon=True).start()
     path = os.path.splitext(OV.FileFull())[0] + '.res'

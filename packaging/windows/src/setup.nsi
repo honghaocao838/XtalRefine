@@ -83,6 +83,7 @@ Section
  SetErrorLevel $Result
 SectionEnd
 !macro Clean
+ Delete "$INSTDIR\output-style.txt"
  Delete "$INSTDIR\manage.ps1"
  Delete "$INSTDIR\install_olex2.ps1"
  Delete "$INSTDIR\load_olex2.py"

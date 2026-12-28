@@ -132,6 +132,31 @@ def publish(staged, target, archive, extras=None, guard=None, retire=(), snapsho
         raise ValueError('Invalid output suffix')
     previous = os.path.join(archive, 'previous')
     os.makedirs(previous, exist_ok=True)
+    # Resolve once so commit and rollback always use the same locations.
+    destinations = {suffix: target + suffix for suffix in suffixes}
+    root, model = os.path.split(target)
+    folder = 'olex2/XtalRefine' if os.path.isdir(os.path.join(root, 'olex2')) else 'XtalRefine'
+    csv_suffixes = [suffix for suffix in SUFFIXES if suffix.endswith('.csv')]
+    summary_suffix = '.reflection-summary.json'
+    if summary_suffix in sources:
+        with open(sources[summary_suffix], encoding='utf-8-sig') as stream:
+            summary = json.load(stream)
+        if any(s in sources for s in csv_suffixes):
+            os.makedirs(os.path.join(root, folder), exist_ok=True)
+            summary['csv_directory'] = folder
+            with open(sources[summary_suffix], 'w', encoding='utf-8') as stream:
+                json.dump(summary, stream, indent=2)
+    for suffix in csv_suffixes:
+        destinations[suffix] = os.path.join(root, folder, model + suffix)
+        # Journal prior layouts independently, including older root-level tables.
+        for label, other in [('root', ''), ('flat', 'XtalRefine'), ('olex', 'olex2/XtalRefine')]:
+            if other == folder:
+                continue
+            path = os.path.join(root, other, model + suffix)
+            if os.path.isfile(path):
+                key = '.' + label + suffix
+                destinations[key] = path
+                suffixes.append(key)
     old, prepared, changed = {}, {}, []
     try:
         for suffix, src_path in extra_map.items():
@@ -139,7 +164,7 @@ def publish(staged, target, archive, extras=None, guard=None, retire=(), snapsho
         if guard:
             guard(prepared)
         for suffix in suffixes:
-            destination = target + suffix
+            destination = destinations[suffix]
             has_dest = os.path.isfile(destination)
             has_src = suffix in sources
             if not has_dest and not has_src:
@@ -182,7 +207,7 @@ def publish(staged, target, archive, extras=None, guard=None, retire=(), snapsho
     except Exception as error:
         failures = []
         for suffix in reversed(changed):
-            destination = target + suffix
+            destination = destinations[suffix]
             try:
                 if suffix in old:
                     restore_copy(old[suffix], destination)

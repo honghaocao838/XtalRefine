@@ -793,7 +793,7 @@ StageWatch.Next("finish");
    FlushConsole();
   }
  }
- public bool ForceCif,FastIo;
+ public bool ForceCif,FastIo,NoCsv;
  internal bool CompactDiagnostics;
  public void Write(string basename){
   Task<string[]> resTask=Task.Run(()=>{
@@ -812,23 +812,24 @@ StageWatch.ParallelCost("res",prof_res);
     // joins all writers before validation or publication can begin.
 long prof_diagnostic_files=StageWatch.Now();
     if(Uncertainty!=null)Uncertainty.Write(basename+".uncertainty-summary.json");
-    model.WriteRestraintDiagnostics(basename+".restraints.csv");
-    if(GeometryAnalysis!=null&&GeometryAnalysis.Planes.Count>0)GeometryAnalysis.WritePlanesCsv(basename+".planes.csv");
+    if(!NoCsv)model.WriteRestraintDiagnostics(basename+".restraints.csv");
+    if(!NoCsv&&GeometryAnalysis!=null&&GeometryAnalysis.Planes.Count>0)GeometryAnalysis.WritePlanesCsv(basename+".planes.csv");
 StageWatch.ParallelCost("diagnostic_files",prof_diagnostic_files);
    },
    delegate{
 long prof_diagnostic_files=StageWatch.Now();
-    if(Absolute!=null)Absolute.Write(basename);
+    if(Absolute!=null)Absolute.Write(basename,NoCsv);
 StageWatch.ParallelCost("diagnostic_files",prof_diagnostic_files);
    },
    delegate{
 long prof_diagnostic_files=StageWatch.Now();
     File.WriteAllText(basename+".lst",Log.ToString(),new UTF8Encoding(false));
-    File.WriteAllLines(basename+".cycles.csv",History,new UTF8Encoding(false));
+    if(!NoCsv)File.WriteAllLines(basename+".cycles.csv",History,new UTF8Encoding(false));
 StageWatch.ParallelCost("diagnostic_files",prof_diagnostic_files);
    },
    delegate{
 long prof_diagnostic_files=StageWatch.Now();
+    if(NoCsv)return;
     XlParameterInfo[] pInfos=model.GetXlParameterInfos();
     var p=new StringBuilder(model.Parameters.Count*72+80);
     p.Append("parameter,value,standard_uncertainty,last_shift,shift_over_su,xl_parameter\n");
@@ -849,7 +850,7 @@ StageWatch.ParallelCost("diagnostic_files",prof_diagnostic_files);
    delegate{
     string resHash=resTask.GetAwaiter().GetResult()[1];
 long prof_reflection_files=StageWatch.Now();
-    ReflectionDiagnostics.Write(basename,model,null,resHash,true,FastIo);
+    ReflectionDiagnostics.Write(basename,model,null,resHash,true,FastIo,NoCsv);
 StageWatch.ParallelCost("reflection_files",prof_reflection_files);
    },
    delegate{
@@ -859,7 +860,7 @@ StageWatch.ParallelCost("reflection_files",prof_reflection_files);
    },
    delegate{
 long prof_map_file=StageWatch.Now();
-    if(Map!=null)Map.Write(basename,model,FastIo);
+    if(Map!=null)Map.Write(basename,model,FastIo,NoCsv);
 StageWatch.ParallelCost("map_file",prof_map_file);
    },
    delegate{

@@ -1,4 +1,4 @@
-param([string]$Root,[string]$Olex)
+param([string]$Root,[string]$Olex,[ValidateSet('xl','table')][string]$OutputStyle='table')
 $ErrorActionPreference='Stop'
 $env:PSModulePath="$PSHOME\Modules"
 $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -72,6 +72,7 @@ try{
   if(Test-Path -LiteralPath $dir){[IO.Directory]::Move($dir,$old)}
   try{
    Copy-Item -LiteralPath "$PSScriptRoot\bridge" -Destination $dir -Recurse
+   [IO.File]::WriteAllText("$dir\output-style.txt",$OutputStyle,[Text.Encoding]::ASCII)
    Copy-Item -LiteralPath "$PSScriptRoot\Uninstall.exe" -Destination $dir
    if(!(Test-Path -LiteralPath "$dir\load_olex2.py")){throw 'Missing Olex2 loader.'}
   }catch{
@@ -88,6 +89,7 @@ try{
     $rel=$file.FullName.Substring(("$PSScriptRoot\bridge").Length)
     if([IO.File]::Exists("$old$rel")){[IO.File]::Delete("$old$rel")}
    }
+   [IO.File]::Delete("$old\output-style.txt")
    [IO.File]::Delete("$old\Uninstall.exe")
    Get-ChildItem "$old\olex2\__pycache__\xtalrefine*.pyc" -ErrorAction SilentlyContinue | Remove-Item -Force
    foreach($path in @("$old\olex2\__pycache__","$old\olex2",$old)){

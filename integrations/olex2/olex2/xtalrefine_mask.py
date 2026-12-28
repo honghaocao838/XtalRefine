@@ -29,6 +29,8 @@ def has_abin_instruction(text):
 def ensure_abin_instruction(text):
     if has_abin_instruction(text):
         return text
+    if re.search(r'(?im)^[ \t]*ABIN\b', text or ''):
+        raise ValueError('Unsupported ABIN parameters. Use ABIN or ABIN 1 0.')
     lines = (text or '').splitlines(True)
     out = []
     inserted = False
@@ -44,11 +46,15 @@ def ensure_abin_instruction(text):
 
 
 def remove_abin_instruction(text):
+    # ABIN 1 = <newline> 0 is one logical instruction.
+    lines = iter((text or '').splitlines(True))
     out = []
-    for ln in (text or '').splitlines(True):
-        if _ABIN_RE.match(ln.rstrip('\r\n')):
+    for line in lines:
+        if not re.match(r'(?i)^[ \t]*ABIN\b', line):
+            out.append(line)
             continue
-        out.append(ln)
+        while line.split('!', 1)[0].rstrip().endswith('='):
+            line = next(lines, '')
     return ''.join(out)
 
 
@@ -146,7 +152,57 @@ def _preserve_sqf_user_edits(old_sqf_path, new_sqf_path):
         pass
 
 
-def _run_platon_squeeze(olx, ins_text, hkl_path, hkl_base, model_base, jobdir, emit, strip_disp_fn=None, timeout=180.0, backend="auto", previous_base=None):
+def _platon_failure(directory):
+    # GUI PLATON may wait for a click after rejecting the input.
+    for name in ('platon.out', 'platon_squeeze.log'):
+        try:
+            with open(os.path.join(directory, name), 'rb') as f:
+                f.seek(max(0, os.fstat(f.fileno()).st_size - 32768))
+                report = f.read().replace(bytes([0]), b'').decode('latin1')
+        except OSError:
+            continue
+        if 'SQUEEZE JOB ABORTED: CIF BASED ON EXTI' in report.upper():
+            return ('PLATON rejected this extinction-corrected model (EXTI). '
+                    'Review EXTI before recomputing the mask. No instructions were removed. '
+                    'See ' + os.path.join(directory, name))
+        for line in report.splitlines():
+            if any(marker in line.upper() for marker in ('UNSUITABLE FILE (TYPE) COMBINATION',
+                    'SQUEEZE JOB ABORTED', 'NO VALID ATOMS FOUND ON INPUT FILE',
+                    'OPEN ERROR ON ALERT SCRATCH FILE')):
+                return line.strip(' *:') + ' (see ' + os.path.join(directory, name) + ')'
+    return None
+
+
+def _squeeze_list(text):
+    """Match PLATON's distinction between inversion and other twin laws."""
+    uncommented = '\n'.join(line.partition('!')[0] for line in text.splitlines())
+    logical = re.sub(r'=[ \t]*\n[ \t]*', ' ', uncommented)
+    twin = None
+    basf = False
+    for line in logical.splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        key = fields[0].upper()
+        if key == 'END':
+            break
+        if key == 'HKLF':
+            if len(fields) > 1 and float(fields[1]) == 5:
+                return 8
+            break
+        if key == 'TWIN':
+            twin = [float(v) for v in fields[1:]]
+        elif key == 'BASF':
+            basf = True
+    if twin is None and not basf:
+        return None
+    # In HKLF 4, bare TWIN and a single BASF alone both mean inversion.
+    # Preserve the fractional populations and all original observations.
+    inversion = [-1, 0, 0, 0, -1, 0, 0, 0, -1]
+    return 4 if not twin or twin == inversion or twin == inversion + [2] else 8
+
+
+def _run_platon_squeeze(olx, ins_text, hkl_path, hkl_base, model_base, jobdir, emit, strip_disp_fn=None, timeout=180.0, backend="auto", previous_base=None, executable=None):
     platon_exe = _find_platon_exe(olx)
     if not platon_exe:
         raise RuntimeError('Set PLATON_EXE to the full path of platon.exe or add its directory to Olex2 or system PATH.')
@@ -170,19 +226,22 @@ def _run_platon_squeeze(olx, ins_text, hkl_path, hkl_base, model_base, jobdir, e
     info.wShowWindow = 0
 
     platon_target = stem + '.ins'
-    is_twinned = bool(re.search(r'^\s*(?:TWIN\b|BASF\b|HKLF\s+5\b)', cleaned_ins, re.IGNORECASE | re.MULTILINE))
-    xtr_exe = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'XtalRefine.exe')
-    if is_twinned and os.path.isfile(xtr_exe):
+    code = _squeeze_list(cleaned_ins)
+    if code:
+        label = 'inversion twin LIST 4' if code == 4 else 'detwinned LIST 8'
+        xtr_exe = executable
+        if not xtr_exe or not os.path.isfile(xtr_exe):
+            raise RuntimeError('Missing XtalRefine executable for twin precomputation.')
         pre_ins_text = re.sub(r'^\s*(?:LIST|ACTA)\b[^\r\n]*\r?\n?', '', cleaned_ins, flags=re.IGNORECASE | re.MULTILINE)
-        pre_ins_text = re.sub(r'^(\s*HKLF\b)', 'ACTA\nLIST 8\n\\1', pre_ins_text, count=1, flags=re.IGNORECASE | re.MULTILINE)
+        pre_ins_text = re.sub(r'^(\s*HKLF\b)', lambda match: 'ACTA\nLIST %d\n' % code + match.group(1), pre_ins_text, count=1, flags=re.IGNORECASE | re.MULTILINE)
         pre_ins_path = os.path.join(sq_dir, stem + '_pre.ins')
         with open(pre_ins_path, 'w', encoding='ascii', errors='replace', newline='\n') as stream:
             stream.write(pre_ins_text)
-        emit('XtalRefine: generating CIF + detwinned LIST 8 FCF for twinned PLATON/SQUEEZE...')
+        emit('XtalRefine: generating CIF + %s FCF for PLATON/SQUEEZE...' % label)
         try:
             p_pre = subprocess.run(
                 [xtr_exe, pre_ins_path, '--backend', backend, '--cycles', '0', '--hkl', hkl_staged,
-                 '--output', os.path.join(sq_dir, stem), '--cif', '--no-map', '--fast-io'],
+                 '--output', os.path.join(sq_dir, stem), '--cif', '--no-map', '--no-csv'],
                 cwd=os.path.dirname(xtr_exe),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
@@ -191,17 +250,22 @@ def _run_platon_squeeze(olx, ins_text, hkl_path, hkl_base, model_base, jobdir, e
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
             )
         except subprocess.TimeoutExpired as error:
-            raise RuntimeError('Twin LIST 8 precomputation timed out.') from error
+            raise RuntimeError(label + ' precomputation timed out.') from error
         pre_log = p_pre.stdout.decode('utf-8', errors='replace')
         with open(os.path.join(sq_dir, 'precompute.log'), 'w', encoding='utf-8', newline='') as stream:
             stream.write(pre_log)
         for line in pre_log.splitlines():
+            if line.startswith('Review: Zero-cycle evaluation.'):
+                continue  # Expected for the SQUEEZE input calculation.
             if re.match(r'(?i)^\s*(?:review|warn(?:ing)?|error|fatal|notice)\b', line):
-                emit('Twin LIST 8 precomputation: ' + line)
+                emit(label + ' precomputation: ' + line)
         if p_pre.returncode == 0 and os.path.isfile(os.path.join(sq_dir, stem + '.cif')) and os.path.isfile(os.path.join(sq_dir, stem + '.fcf')):
+            with open(os.path.join(sq_dir, stem + '.fcf'), encoding='latin1') as fcf:
+                if not re.search(r'(?im)^\s*_shelx_refln_list_code\s+%d\s*$' % code, fcf.read(8192)):
+                    raise RuntimeError('Expected %s FCF for PLATON/SQUEEZE.' % label)
             platon_target = stem + '.cif'
         else:
-            raise RuntimeError('Twin LIST 8 precomputation failed. ' + pre_log[-600:])
+            raise RuntimeError(label + ' precomputation failed. ' + pre_log[-600:])
 
     lis_path = os.path.join(sq_dir, stem + '_sq.lis')
     fab_staged = os.path.join(sq_dir, stem + '_sq.fab')
@@ -228,12 +292,15 @@ def _run_platon_squeeze(olx, ins_text, hkl_path, hkl_base, model_base, jobdir, e
             while True:
                 if proc.poll() is not None:
                     break
+                reason = _platon_failure(sq_dir)
+                if reason:
+                    raise RuntimeError('PLATON/SQUEEZE: ' + reason)
                 normal_end = False
                 if os.path.isfile(lis_path):
                     try:
                         with open(lis_path, 'r', encoding='latin1', errors='replace') as lf:
                             lis_txt = lf.read()
-                        normal_end = ('NORMAL END of PLATON' in lis_txt)
+                        normal_end = ('NORMAL END OF PLATON' in lis_txt.upper())
                     except OSError:
                         pass
                 if normal_end and os.path.isfile(fab_staged) and os.path.getsize(fab_staged) > 0:
@@ -269,12 +336,16 @@ def _run_platon_squeeze(olx, ins_text, hkl_path, hkl_base, model_base, jobdir, e
                 except Exception:
                     pass
 
+    reason = _platon_failure(sq_dir)
+    if reason:
+        raise RuntimeError('PLATON/SQUEEZE: ' + reason)
     if not os.path.isfile(fab_staged) or os.path.getsize(fab_staged) == 0:
         lis_note = ''
         if os.path.isfile(lis_path):
             try:
                 lis_txt = open(lis_path, 'r', encoding='latin1', errors='replace').read()
-                if 'NO RESIDUAL DENSITY' in lis_txt.upper() or 'NO SOLVENT' in lis_txt.upper() or 'NO VOID' in lis_txt.upper():
+                if ('NORMAL END OF PLATON' in lis_txt.upper() and 'ABORT' not in lis_txt.upper()
+                        and re.search(r'NO (?:SOLVENT.ACCESSIBLE )?VOIDS? (?:WERE )?(?:FOUND|DETECTED)', lis_txt, re.I)):
                     return None
                 for ln in lis_txt.splitlines():
                     if 'ABORT' in ln.upper() or 'ERROR' in ln.upper():
@@ -317,27 +388,74 @@ def _run_olex2_mask(OV, olx, hkl_base, emit):
     import cctbx_olex_adapter as COA
     emit('XtalRefine: computing Olex2 Solvent Mask (smtbx.masks)...')
     t0 = time.monotonic()
-    olx.stopwatch.run(COA.OlexCctbxMasks)
-    current = getattr(olx, 'current_mask', None)
-    if current is None or current.flood_fill.n_voids() <= 0:
-        return None
-    f_mask = current.f_mask()
+    # Olex2 1.5 writes FAB/SQF next to the HKL, before engine validation.
+    # Run its Python initializer with private globals so no other Olex2
+    # operation sees redirected paths, and no existing mask is overwritten.
+    import types
+    init = COA.OlexCctbxMasks.__init__
     dst_fab = hkl_base + '.fab'
-    COA.write_fab(f_mask, dst_fab)
+    def staged_open(path, mode='r', *args, **kwargs):
+        if 'w' in mode and str(path).lower().endswith('.sqf'):
+            path = hkl_base + '.sqf'
+        return open(path, mode, *args, **kwargs)
+    class MaskOS:
+        def __getattr__(self, name):
+            return getattr(os, name)
+        def remove(self, path):
+            # The native routine deletes legacy observations on recompute.
+            if not str(path).lower().endswith('-mask.hkl'):
+                raise RuntimeError('Unexpected deletion during mask calculation: ' + str(path))
+    env = dict(init.__globals__, open=staged_open, os=MaskOS(),
+               write_fab=lambda data, *a, **kw: COA.write_fab(data, dst_fab))
+    isolated = types.FunctionType(init.__code__, env, init.__name__, init.__defaults__, init.__closure__)
+    isolated.__kwdefaults__ = init.__kwdefaults__
+    class StagedMask(COA.OlexCctbxMasks):
+        __init__ = isolated
+    previous = getattr(olx, 'current_mask', None)
+    olx.current_mask = None
+    try:
+        StagedMask()
+        current = olx.current_mask
+        if current is None:
+            raise RuntimeError('Olex2 did not return a new solvent mask.')
+        if current.flood_fill.n_voids() <= 0:
+            return None
+        if not os.path.isfile(dst_fab):
+            COA.write_fab(current.f_mask(), dst_fab)
+        if not os.path.isfile(hkl_base + '.sqf'):
+            raise RuntimeError('Olex2 did not produce the mask SQF. Previous mask retained.')
+    except Exception:
+        olx.current_mask = previous
+        raise
     emit('XtalRefine: Olex2 Solvent Mask completed in %.2f s -> %s' % (time.monotonic() - t0, os.path.basename(dst_fab)))
     return dst_fab
 
 
-def _refresh_mask_info_panel(OV):
+def _refresh_mask_info_panel(OV, state):
     try:
         OV.SetVar('current_mask_sqf', '')
         import gui.tools.GetMaskInfo as gmi
-        gmi.get_mask_info()
-    except Exception:
-        pass
+        # Olex2 1.5 normally opens HKL.sqf. Read the actual companion
+        # for PLATON and for a model whose HKL is stored elsewhere.
+        base = os.path.splitext(state['fab_path'])[0]
+        if base.lower().endswith('_sq') and state.get('program') == 'Platon':
+            base = base[:-3]
+        suffixes = ('_sqd.sqf', '_sq.sqf', '.sqf') if state.get('program') == 'Platon' else ('.sqf',)
+        path = next((base + ext for ext in suffixes if os.path.isfile(base + ext)), None)
+        if path and hasattr(gmi, 'get_sqf_name'):
+            original = gmi.get_sqf_name
+            try:
+                gmi.get_sqf_name = lambda full=True: path if full else os.path.basename(path)
+                gmi.get_mask_info()
+            finally:
+                gmi.get_sqf_name = original
+        else:
+            gmi.get_mask_info()
+    except Exception as error:
+        print('XtalRefine: mask report refresh failed: ' + str(error))
 
 
-def prepare_for_refinement(OV, olx, original_path, hkl_path, emit, jobdir, strip_disp_fn=None, backend="auto"):
+def prepare_for_refinement(OV, olx, original_path, hkl_path, emit, jobdir, strip_disp_fn=None, backend="auto", executable=None):
     """Synchronize Olex2's Use Mask / ABIN state and compute or validate the .fab file.
 
     Returns dict: {'active': bool, 'fab_path': str|None, 'hkl_path': str, 'program': str|None}
@@ -354,15 +472,24 @@ def prepare_for_refinement(OV, olx, original_path, hkl_path, emit, jobdir, strip
             orig_src = olx.GetVar('snum.masks.original_hklsrc', '') or OV.GetParam('snum.masks.original_hklsrc') or ''
         except Exception:
             orig_src = ''
+        if not orig_src:
+            try:
+                orig_src = OV.GetParam('snum.masks.original_hklsrc')
+            except Exception:
+                orig_src = None
         if orig_src and os.path.isfile(orig_src):
             OV.HKLSrc(orig_src)
             hkl_path = os.path.abspath(orig_src)
 
     use_mask = _as_bool(OV.GetParam('snum.refinement.use_solvent_mask', False))
     try:
-        ins_has_abin = (olx.Ins('ABIN') != 'n/a')
+        abin = olx.Ins('ABIN')
+        ins_has_abin = abin is not None and str(abin).strip().lower() != 'n/a'
     except Exception:
         ins_has_abin = False
+
+    if (use_mask or ins_has_abin) and os.path.normcase(os.path.abspath(hkl_path)) == os.path.normcase(os.path.abspath(modified_hkl)):
+        raise RuntimeError('Select the original HKL before applying a solvent mask to avoid double correction.')
 
     if not use_mask and ins_has_abin:
         # Loaded structure already carries ABIN; sync GUI state so mask stays active.
@@ -415,7 +542,7 @@ def prepare_for_refinement(OV, olx, original_path, hkl_path, emit, jobdir, strip
                 snap_text = stream.read()
             fab_path = _run_platon_squeeze(olx, snap_text, hkl_path, mask_base, mask_base,
                                            jobdir, emit, strip_disp_fn=strip_disp_fn, backend=backend,
-                                           previous_base=model_base)
+                                           previous_base=model_base, executable=executable)
         else:
             fab_path = _run_olex2_mask(OV, olx, mask_base, emit)
         if _digest(hkl_path) != source_hkl_digest:
@@ -425,27 +552,32 @@ def prepare_for_refinement(OV, olx, original_path, hkl_path, emit, jobdir, strip
             msg = 'There are no solvent-accessible voids! Disabling solvent mask.'
             emit('XtalRefine: ' + msg)
             OV.SetParam('snum.refinement.use_solvent_mask', False)
-            try:
-                olx.DelIns('ABIN')
-            except Exception:
-                pass
+            # Modify only the staged INS. Reload commits the ABIN change.
             try:
                 import OlexVFS
                 OlexVFS.write_to_olex('mask_notification.htm', msg, 1)
             except Exception:
                 pass
-            return {'active': False, 'fab_path': None, 'hkl_path': hkl_path, 'program': None}
+            return {'active': False, 'fab_path': None, 'hkl_path': hkl_path, 'program': None,
+                    'retire': ('.fab', '.sqf', '_sq.sqf', '_sqd.sqf', '_sq.lis')}
         retire = ('.sqf', '_sq.sqf', '_sqd.sqf', '_sq.lis')
         for suffix in ('.fab',) + retire:
             if os.path.isfile(mask_base + suffix):
                 extras[suffix] = mask_base + suffix
     else:
         fab_path = existing_fab
+        # XL expects an ABIN file beside the model, even with an external HKL.
+        if os.path.normcase(fab_path) != os.path.normcase(os.path.abspath(model_base + '.fab')):
+            extras['.fab'] = fab_path
+            origin_base = os.path.splitext(fab_path)[0]
+            if origin_base.lower().endswith('_sq'):
+                origin_base = origin_base[:-3]
+            for ext in (('_sqd.sqf', '_sq.sqf') if prg == 'Platon' else ('.sqf',)):
+                if os.path.isfile(origin_base + ext):
+                    extras[ext] = origin_base + ext
+                    break
+            retire = ('.sqf', '_sq.sqf', '_sqd.sqf', '_sq.lis')
 
-    try:
-        olx.AddIns('ABIN', q=True)
-    except Exception:
-        pass
     OV.SetParam('snum.refinement.use_solvent_mask', True)
     try:
         OV.SetVar('masking_dte', time.ctime(os.path.getmtime(fab_path)))
@@ -463,6 +595,6 @@ def refresh_gui_after_refinement(OV, mask_state):
         OV.SetParam('snum.refinement.use_solvent_mask', True)
         if mask_state.get('program'):
             OV.SetParam('snum.refinement.recompute_mask_before_refinement_prg', mask_state['program'])
-        _refresh_mask_info_panel(OV)
+        _refresh_mask_info_panel(OV, mask_state)
     else:
         OV.SetParam('snum.refinement.use_solvent_mask', False)

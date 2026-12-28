@@ -9,6 +9,12 @@ $cli=Get-ItemProperty "$reg\XtalRefinePortable31" -ErrorAction SilentlyContinue
 $previous=Get-ItemProperty "$reg\XtalRefineOlex32" -ErrorAction SilentlyContinue
 if(!$Root){$Root=if($cli){$cli.InstallLocation}elseif($previous){$previous.Engine}elseif($Kind -eq 'Update'){"$env:LOCALAPPDATA\Programs\XtalRefine Portable 3.1"}else{"$env:LOCALAPPDATA\Programs\XtalRefine GPU 1.0.3"}}
 if(!$Olex -and $previous){$Olex=$previous.Olex2}
+$script:outputStyle='table'
+$styleFile=Join-Path $Root 'OlexBridge32\output-style.txt'
+if([IO.File]::Exists($styleFile)){
+ $savedStyle=[IO.File]::ReadAllText($styleFile).Trim()
+ if($savedStyle -in @('xl','table')){$script:outputStyle=$savedStyle}
+}
 $script:hosts=@()
 if($Olex -and ([IO.Path]::GetFileName($Olex) -ieq 'olex2.exe')){$Olex=Split-Path -LiteralPath $Olex}
 $script:library=[string]$cli.CuBlasDirectory
@@ -31,7 +37,7 @@ function BeginTask($action){
   [IO.File]::Delete("$PSScriptRoot\found-libs.json")
   $info.Arguments=$base+'"'+$PSScriptRoot+'\discover.ps1" "'+$PSScriptRoot+'\found-libs.json"'
  }elseif($action -eq 'Install'){
-  $info.Arguments=$base+'"'+$PSScriptRoot+'\deploy.ps1" -Root "'+$script:Root+'" -Olex "'+$script:Olex+'"'
+  $info.Arguments=$base+'"'+$PSScriptRoot+'\deploy.ps1" -Root "'+$script:Root+'" -Olex "'+$script:Olex+'" -OutputStyle '+$script:outputStyle
  }else{
   $info.Arguments=$base+'"'+$PSScriptRoot+'\gpu.ps1" -Root "'+$script:Root+'" -Action '+$action
  }
@@ -197,6 +203,10 @@ function Busy($on){
  $script:busy=$on
  $remove.Enabled=!$on
  $go.Enabled=!$on;$back.Enabled=!$on;$cancel.Enabled=!$on
+ if($script:step -eq 2){
+  $styleBox.Enabled=(!$on -and $cb.Checked)
+  $cb.Enabled=(!$on -and !$previous)
+ }
  $bar.Visible=$on
  if($on){$bar.Style='Marquee';$go.Text=L '请稍候…' 'Please wait…';$timer.Start()}else{$timer.Stop()}
 }
@@ -236,8 +246,15 @@ function ShowOptions{
  $rb=Box Button $body 412 39 91 32 (L '更改' 'Change') 9 $teal
  $rb.Enabled=!$existing
  $rb.Add_Click({$p=Pick ([Environment]::GetFolderPath('LocalApplicationData'));if($p){$rootBox.Text=Join-Path $p 'XtalRefine GPU 1.0.3'}})
- $script:cb=Box CheckBox $body 1 96 500 33 (L '安装 Olex2 插件' 'Install the Olex2 add-on') 11 $ink $true
+ $script:cb=Box CheckBox $body 1 96 232 33 (L '安装 Olex2 插件' 'Install the Olex2 add-on') 11 $ink $true
  $cb.Checked=$true;$cb.Enabled=!$previous
+ $script:styleLabel=Box Label $body 235 96 80 32 (L '精修输出' 'Output') 9 $ink
+ $script:styleBox=Box ComboBox $body 315 99 188 30 '' 9
+ $styleBox.DropDownStyle='DropDownList'
+ [void]$styleBox.Items.Add((L 'XtalRefine 表格' 'XtalRefine table'))
+ [void]$styleBox.Items.Add((L 'XL 分行格式' 'XL multiline'))
+ $styleBox.SelectedIndex=if($script:outputStyle -eq 'xl'){1}else{0}
+ $styleBox.Add_SelectedIndexChanged({$script:outputStyle=if($styleBox.SelectedIndex -eq 1){'xl'}else{'table'}})
  $script:hostBox=Box ComboBox $body 1 134 401 32 '' 9
  $hostBox.DropDownWidth=D 700
  $hostBox.MaxDropDownItems=8
@@ -252,7 +269,7 @@ function ShowOptions{
   if($d.ShowDialog($form) -eq 'OK'){$hostBox.Text=Split-Path -LiteralPath $d.FileName}
   $d.Dispose()
  })
- $cb.Add_CheckedChanged({$hostBox.Enabled=$cb.Checked;$hb.Enabled=$cb.Checked;$notice.Visible=$cb.Checked})
+ $cb.Add_CheckedChanged({$hostBox.Enabled=$cb.Checked;$hb.Enabled=$cb.Checked;$notice.Visible=$cb.Checked;$styleBox.Enabled=$cb.Checked;$styleLabel.Enabled=$cb.Checked})
  $script:notice=Box Panel $body 0 170 504 113
  $notice.BackColor=C '#ECF6F4'
  $script:hostTitle=Box Label $notice 12 3 480 26 '' 9.5 $teal $true
@@ -290,6 +307,7 @@ function ShowFinish{
  $null=Row 0 (L '精修引擎' 'Engine') 'XtalRefine GPU 1.0.3'
  $null=Row 48 (L '计算模式' 'Mode') $script:mode
  $add=if($script:Olex){L '已安装' 'Installed'}else{L '未选择' 'Skipped'}
+ if($script:Olex){$add+='   /   '+$styleBox.SelectedItem}
  $null=Row 96 (L 'Olex2 插件' 'Olex2 add-on') $add
  $tip=if($script:Olex){L '打开 Olex2，载入结构，在 Work → Refine 的程序列表中选择 XtalRefine。' 'Open a structure in Olex2. Under Work → Refine, select XtalRefine from the program list.'}else{L '打开安装目录，运行 XtalRefine.exe --help 查看命令。' 'Run XtalRefine.exe --help in the installation folder.'}
  $null=Box Label $body 0 159 500 66 $tip 10 $ink

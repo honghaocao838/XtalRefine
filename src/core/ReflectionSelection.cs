@@ -388,7 +388,7 @@ public sealed class ReflectionReport {
    for(int c=0;c<aParts.Length;c++)if(aParts[c]!=null)sw.Write(aParts[c]);
   }
  }
- public void Write(string stem,Model m,string[] prebuiltAuditParts=null,string precomputedResSha256=null,bool skipSelectionCsv=false,bool skipReflectionsCsv=false){
+ public void Write(string stem,Model m,string[] prebuiltAuditParts=null,string precomputedResSha256=null,bool skipSelectionCsv=false,bool skipReflectionsCsv=false,bool noCsv=false){
   const string header="rank,h,k,l,d_A,Fo2_original,Fo2_used,sigma_Fo2,Fc2,Fo2_minus_Fc2,delta_over_sigma,weighted_delta,used_in_refinement,outlier_candidate,input_lines,merge_input_count,merge_external_sigma,merge_internal_sigma,merge_gaussian_mean\n";
   int nr=Ranked.Count;
   var utf8=new UTF8Encoding(false);
@@ -409,13 +409,24 @@ public sealed class ReflectionReport {
    });
    using(var sw=new StreamWriter(stem+".reflections.csv",false,utf8,65536)){for(int c=0;c<rChunks;c++)if(rParts[c]!=null)sw.Write(rParts[c]);}
   }
-  var outliers=new StringBuilder(header);
+  var outliers=new StringBuilder(noCsv?"[":header);
   int outlierTotal=0;
   for(int i=0;i<nr;i++){
    ReflectionDiagnostic row=Ranked[i];
-   if(Math.Abs(row.WeightedDelta)>=Threshold){outlierTotal++;AppendRankedRow(outliers,i+1,row,m.MergeStatistics(row.Reflection),true);}
+   if(Math.Abs(row.WeightedDelta)>=Threshold){
+    if(noCsv){
+     var q=row.Reflection;
+     if(outlierTotal>0)outliers.Append(',');
+     outliers.Append('[').Append(q.H).Append(',').Append(q.K).Append(',').Append(q.L).Append(',');
+     FastFmt.AppendObs(outliers,q.Observed);outliers.Append(',');
+     FastFmt.AppendG15(outliers,row.Calculated);outliers.Append(',');
+     FastFmt.AppendG15(outliers,row.WeightedDelta);
+     outliers.Append(q.UseForRefinement?",1]":",0]");
+    }else AppendRankedRow(outliers,i+1,row,m.MergeStatistics(row.Reflection),true);
+    outlierTotal++;
+   }
   }
-  File.WriteAllText(stem+".outliers.csv",outliers.ToString(),utf8);
+  if(!noCsv)File.WriteAllText(stem+".outliers.csv",outliers.ToString(),utf8);
 
   if(!skipSelectionCsv)WriteSelectionAuditCsv(stem,m,prebuiltAuditParts);
 
@@ -426,8 +437,9 @@ public sealed class ReflectionReport {
   string[] instructions=m.ReflectionSelectionInstructions();
   int refinedCount=m.RefinementReflectionCount;
   var json=new StringBuilder("{\n  \"version\": \""+Program.Version+"\",\n  \"input_sha256\": "+J(m.InsSha256??"")+",\n  \"sqf_sha256\": "+J(m.SqfSha256??"")+",\n  \"res_sha256\": "+J(hash)+",\n  \"hkl_sha256\": "+J(hklHash)+fabExtra+",\n  \"raw_reflections\": "+m.RawReflectionCount+",\n  \"excluded_input_rows\": "+m.ExcludedInputCount+",\n  \"retained_reflections\": "+m.Reflections.Count+",\n  \"refined_reflections\": "+refinedCount+",\n  \"threshold_unobserved\": "+(m.Reflections.Count-refinedCount)+",\n  \"floored_raw_intensities\": "+m.ClippedReflectionCount+",\n  \"floored_merged_intensities\": "+m.ClippedMergedReflectionCount+",\n  \"floored_reflections\": "+(m.ClippedReflectionCount+m.ClippedMergedReflectionCount)+",\n  \"outlier_weighted_delta_threshold\": 4,\n  \"outlier_candidates\": "+outlierTotal+",\n  \"automatic_outlier_omission\": false,\n  \"selection_details\": "+J(m.ReflectionSelectionDetails())+",\n  \"instructions\": ["+string.Join(",",instructions.Select(J))+"]\n}\n");
+  if(noCsv)json.Insert(1,"\n  \"outlier_rows_hkl_fo2_fc2_weighted_used\": "+outliers.Append(']').ToString()+",");
   File.WriteAllText(stem+".reflection-summary.json",json.ToString(),utf8);
-  var html=new StringBuilder("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Reflection diagnostics</title><style>body{font:15px Arial;margin:24px;color:#17212d}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cad2dc;padding:5px;text-align:right}th{background:#edf2f7}code{white-space:pre-wrap}</style></head><body><!--XTR-REFLECTIONS-BEGIN--><section id=\"xtr-reflection-diagnostics\" data-xtr-res-sha256=\""+hash+"\"><h2>XtalRefine: reflection selection and outlier candidates</h2><p>"+H(m.ReflectionSelectionSummary())+"</p><p><code>"+H(instructions.Length==0?"Default OMIT -2 180; no SHEL limits":string.Join("\n",instructions))+"</code></p><p>All intensities are on the observed-data scale. Ranking: |sqrt(w)*(Fo2-Fc2)|; candidate threshold >=4. These are diagnostic residuals, not studentized residuals or probabilities. No reflection is automatically omitted. Threshold-unobserved rows are marked and have zero least-squares weight. The displayed weighted delta uses the unmasked diagnostic weight.</p><p>"+outlierTotal+" candidates. First 100 candidates shown; CSV contains all candidates. Full retained reflection and raw-input selection audit tables are supplied separately.</p><table><tr><th>Rank</th><th>h</th><th>k</th><th>l</th><th>d (A)</th><th>Fo2 used</th><th>Fc2</th><th>sigma(Fo2)</th><th>Delta/sigma</th><th>Weighted delta</th><th>Used</th></tr>");
+  var html=new StringBuilder("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Reflection diagnostics</title><style>body{font:15px Arial;margin:24px;color:#17212d}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cad2dc;padding:5px;text-align:right}th{background:#edf2f7}code{white-space:pre-wrap}</style></head><body><!--XTR-REFLECTIONS-BEGIN--><section id=\"xtr-reflection-diagnostics\" data-xtr-res-sha256=\""+hash+"\"><h2>XtalRefine: reflection selection and outlier candidates</h2><p>"+H(m.ReflectionSelectionSummary())+"</p><p><code>"+H(instructions.Length==0?"Default OMIT -2 180; no SHEL limits":string.Join("\n",instructions))+"</code></p><p>All intensities are on the observed-data scale. Ranking: |sqrt(w)*(Fo2-Fc2)|; candidate threshold >=4. These are diagnostic residuals, not studentized residuals or probabilities. No reflection is automatically omitted. Threshold-unobserved rows are marked and have zero least-squares weight. The displayed weighted delta uses the unmasked diagnostic weight.</p><p>"+outlierTotal+" candidates. First 100 candidates shown. "+(noCsv?"All candidates are in the reflection summary.":"CSV contains all candidates.")+"</p><table><tr><th>Rank</th><th>h</th><th>k</th><th>l</th><th>d (A)</th><th>Fo2 used</th><th>Fc2</th><th>sigma(Fo2)</th><th>Delta/sigma</th><th>Weighted delta</th><th>Used</th></tr>");
   int rank=0;foreach(var row in Ranked.Where(q=>Math.Abs(q.WeightedDelta)>=Threshold).Take(100)){Reflection q=row.Reflection;html.Append("<tr><td>"+(++rank)+"</td><td>"+q.H+"</td><td>"+q.K+"</td><td>"+q.L+"</td>");foreach(double v in new[]{1/(2*Math.Sqrt(q.S2)),q.Observed,row.Calculated,q.Sigma,row.DeltaSigma,row.WeightedDelta})html.Append("<td>"+v.ToString("G7",Model.CI)+"</td>");html.AppendLine("<td>"+(q.UseForRefinement?"yes":"OMIT threshold")+"</td></tr>");}
   if(outlierTotal==0)html.AppendLine("<tr><td colspan=\"11\">No candidates at this threshold.</td></tr>");
   html.AppendLine("</table></section><!--XTR-REFLECTIONS-END--></body></html>");

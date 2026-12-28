@@ -224,6 +224,39 @@ class BridgeTests(unittest.TestCase):
         self.assertLessEqual(max(map(len, text.splitlines())), 94)
         return text
 
+    def test_installed_output_style(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'output-style.txt'
+            self.assertEqual(bridge._installed_output_style(folder), 'table')
+            for saved, expected in [('xl', 'xl'), ('table', 'table'), ('invalid', 'table')]:
+                path.write_text(saved, encoding='utf-8-sig')
+                self.assertEqual(bridge._installed_output_style(folder), expected)
+
+    def test_xl_style(self):
+        log = ('Cycle   1: wR2 = 0.105  R1 = 0.045  GooF = 1.2  |  Max. shift = 0.033 A for C21'
+               '    Max. dU = -0.018 for C35  BASF=0.1456\n'
+               'Mean shift/esd = 0.121  Maximum = 0.443 for U22 N6\nR1 = 0.045')
+        with mock.patch.dict(bridge._live_line.__globals__, {'_OUTPUT_STYLE':'xl'}):
+            xl = self.capture_report(log)
+        table = self.capture_report(log)
+        self.assertIn('R1(obs)', table)
+        self.assertNotIn('R1(obs)', xl)
+        self.assertIn('wR2 = 0.105 after cycle   1', xl)
+        self.assertIn('GooF = S = 1.2', xl)
+        self.assertIn('Max. shift = 0.033 A for C21', xl)
+        for text in (xl, table):
+            self.assertEqual(text.count('Maximum = 0.443 for U22 N6'), 1)
+            self.assertIn('BASF=0.1456', text)
+            self.assertIn('R1 = 0.045', text)
+
+    def test_squeeze_twin_routing(self):
+        choose = bridge.solvent_mask._squeeze_list
+        self.assertIsNone(choose('REM TWIN\nHKLF 4'))
+        for ins in ('BASF 0.2', 'TWIN', 'TWIN -1 0 0 =\n 0 -1 0 0 0 -1 2'):
+            self.assertEqual(choose(ins + '\nHKLF 4'), 4)
+        for ins in ('TWIN 0 0 1 0 -1 0 1 0 0 2', 'HKLF 5', 'BASF 0.1\nHKLF 5'):
+            self.assertEqual(choose(ins), 8)
+
     def test_cycle_shifts(self):
         text = self.capture_report(
             'Cycle   1: wR2 = 0.105  R1 = 0.045  GooF = 1.2  |  Max. shift = 0.033 A for C21'
@@ -284,7 +317,7 @@ class BridgeTests(unittest.TestCase):
             bridge._final_report('Total elapsed time: 1.2 s', dict(
                 termination_reason='cycle_limit', minimum_adp_eigenvalue_A2=-0.01), None, True)
         text = captured.getvalue()
-        for item in ('WARNING NPD', 'WARNING: Cycle limit', 'CIF written', '1.2 s'):
+        for item in ('WARNING NPD', 'Not yet converged', 'CIF written', '1.2 s'):
             self.assertIn(item, text)
 
     def test_legacy_and_unavailable_shifts(self):
@@ -356,10 +389,44 @@ class BridgeTests(unittest.TestCase):
             bridge._final_report('Cycle   4: wR2 = 0.012', dict(
                 termination_reason='boundary_review', minimum_adp_eigenvalue_A2=0.001), None, True)
         output = captured.getvalue()
-        self.assertTrue(all(line in output for line in reviews))
+        for line in reviews[:3]:
+            self.assertIn(line.replace('Review:', 'Check:'), output)
+        self.assertIn('Zero cycles. Convergence not tested.', output)
+        for line in reviews[-2:]:
+            self.assertIn(line, output)
         self.assertEqual(output.count('Cycle   4'), 1)
         self.assertNotIn('Parameter shift &', output)
-        self.assertIn('boundary_review', output)
+        self.assertIn('Check parameter bounds', output)
+        self.assertNotIn('boundary_review', output)
+
+    def test_quiet_cycle_limit(self):
+        log = ('WARNING: Worker warm-up incomplete (test). First refinement may take longer.\n'
+               'WARNING: INS line 12 empty SADI has no pairs.\n'
+               'Cycle   1: wR2 = 0.12  R1 = 0.06  GooF = 1.03\n'
+               'Review: XTR status cycle_limit | lambda 0.001 | max undamped unconstrained shift/s.u. 0.02125 | min U 0.022975 A^2 | undamped parameter U13 C004\n'
+               'Mean shift/esd = 0.002  Maximum = 0.02459 for x OW3\n'
+               'Shift check: 2 of 145 parameters have |shift/esd| >= 0.005.\n'
+               'Highest peak    0.42  at  0.1 0.2 0.3\nDeepest hole   -0.31  at  0.2 0.3 0.4')
+        def worker(args, path, display, refresh):
+            for line in log.splitlines():
+                display(line)
+            return 0, log, 'gpu'
+        captured = io.StringIO()
+        with redirect_stdout(captured), mock.patch.dict(bridge._run_display_job.__globals__, {'_run_worker_job':worker}):
+            self.assertEqual(bridge._run_display_job([], 'test')[1], log)
+            bridge._final_report(log, dict(termination_reason='cycle_limit'), None, False)
+        text = captured.getvalue()
+        self.assertLess(text.index('Cycle '), text.index('Check: INS line 12'))
+        for value in ('WARNING', 'Review:', 'cycle_limit', 'Shift check:', 'No CIF', '0.02125'):
+            self.assertNotIn(value, text)
+        for value in ('Not yet converged', 'Maximum = 0.02459 for x OW3', 'Highest peak 0.42', 'Deepest hole -0.31'):
+            self.assertEqual(text.count(value), 1)
+
+    def test_quiet_finished(self):
+        captured = io.StringIO()
+        with redirect_stdout(captured):
+            bridge._final_report('Total elapsed time: 0.20 s', dict(termination_reason='shift_tests_passed'), None, True)
+        self.assertEqual(captured.getvalue().strip(), 'Refinement finished.    CIF written.    Total elapsed time: 0.20 s')
 
     def test_metadata_cleanup(self):
         block = dict(_refine_special_details=(

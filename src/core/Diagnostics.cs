@@ -646,12 +646,14 @@ public sealed class FourierMap {
    });
   }
  }
- public void Write(string stem,Model m,bool skipCcp4=false){
+ public void Write(string stem,Model m,bool skipCcp4=false,bool noCsv=false){
+   if(!noCsv){
    var csv=new StringBuilder("label,x,y,z,density_e_per_A3\n");
    csv.AppendLine(string.Format(Model.CI,"maximum,{0:G14},{1:G14},{2:G14},{3:G14}",Peak.X,Peak.Y,Peak.Z,Maximum));
    csv.AppendLine(string.Format(Model.CI,"minimum,{0:G14},{1:G14},{2:G14},{3:G14}",Hole.X,Hole.Y,Hole.Z,Minimum));
    int k=0;foreach(var p in Peaks)csv.AppendLine(string.Format(Model.CI,"Q{0},{1:G14},{2:G14},{3:G14},{4:G14}",++k,p.X,p.Y,p.Z,p.Height));
    File.WriteAllText(stem+".peaks.csv",csv.ToString());
+   }
    if(skipCcp4)return;
    byte[] header=new byte[1024];Action<int,int> putI=(o,v)=>Array.Copy(BitConverter.GetBytes(v),0,header,o,4);Action<int,double> putF=(o,v)=>Array.Copy(BitConverter.GetBytes((float)v),0,header,o,4);
    putI(0,Nx);putI(4,Ny);putI(8,Nz);putI(12,2);putI(28,Nx);putI(32,Ny);putI(36,Nz);for(int i=0;i<6;i++)putF(40+4*i,m.Cell[i+1]);putI(64,1);putI(68,2);putI(72,3);

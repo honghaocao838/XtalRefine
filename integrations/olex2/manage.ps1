@@ -8,7 +8,7 @@ try {
   $root=Split-Path -LiteralPath $PSScriptRoot
   foreach($pair in @(
     @('XtalRefine.exe','680a4cb1aeb7e18260a2baf609398402c4caaae6d7735b01d4fe5b2d6acf8c4e'),
-    @('app\XtalRefine.dll','4609b6faca045ac3b0db112f8fd39a1e2b72251d266cc3e24780fdf6efeadb79'))){
+    @('app\XtalRefine.dll','f433bbf2d7edc8c9572b3d230ce9396c0f524f21b04623313c905b9ef36958cc'))){
     $sha=[Security.Cryptography.SHA256]::Create()
     $stream=[IO.File]::OpenRead((Join-Path $root $pair[0]))
     try { $digest=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace("-","") } finally { $stream.Dispose(); $sha.Dispose() }

@@ -9,6 +9,21 @@ import re
 BEGIN = '<!--XTR-REFLECTIONS-BEGIN-->'
 END = '<!--XTR-REFLECTIONS-END-->'
 
+def _outlier_rows(stem, summary):
+    key = 'outlier_rows_hkl_fo2_fc2_weighted_used'
+    if key in summary:
+        for h, k, l, observed, calculated, weighted, used in summary[key]:
+            yield dict(h=h, k=k, l=l, Fo2_used=observed, Fc2=calculated,
+                       weighted_delta=weighted, used_in_refinement=str(used), outlier_candidate='1')
+        return
+    folder = summary.get('csv_directory', '')
+    if folder not in ('', 'XtalRefine', 'olex2/XtalRefine'):
+        raise ValueError('Unknown XtalRefine CSV directory')
+    path = os.path.join(os.path.dirname(stem), folder, os.path.basename(stem) + '.outliers.csv')
+    with open(path, encoding='utf-8-sig', newline='') as stream:
+        yield from csv.DictReader(stream)
+
+
 def sync_bad_reflections(OV):
     """Populate Info/Bad Reflections from the last saved, matching result."""
     if OV.GetParam('snum.refinement.program') != 'XtalRefine':
@@ -22,17 +37,16 @@ def sync_bad_reflections(OV):
         if summary is None:
             raise ValueError('diagnostics do not match the saved RES and HKL')
         rows = []
-        with open(stem + '.outliers.csv', encoding='utf-8-sig', newline='') as stream:
-            for row in csv.DictReader(stream):
-                if row['used_in_refinement'] != '1' or row['outlier_candidate'] != '1':
-                    continue
-                observed, calculated, weighted = (float(row[key]) for key in
-                    ('Fo2_used', 'Fc2', 'weighted_delta'))
-                sigma = abs((observed - calculated) / weighted)
-                if not all(math.isfinite(value) for value in (observed, calculated, weighted, sigma)) or sigma <= 0:
-                    raise ValueError('invalid reflection diagnostic values')
-                rows.append((abs(weighted), (int(row['h']), int(row['k']), int(row['l']),
-                                             observed, calculated, sigma)))
+        for row in _outlier_rows(stem, summary):
+            if row['used_in_refinement'] != '1' or row['outlier_candidate'] != '1':
+                continue
+            observed, calculated, weighted = (float(row[key]) for key in
+                ('Fo2_used', 'Fc2', 'weighted_delta'))
+            sigma = abs((observed - calculated) / weighted)
+            if not all(math.isfinite(value) for value in (observed, calculated, weighted, sigma)) or sigma <= 0:
+                raise ValueError('invalid reflection diagnostic values')
+            rows.append((abs(weighted), (int(row['h']), int(row['k']), int(row['l']),
+                                         observed, calculated, sigma)))
         rows.sort(key=lambda item: item[0], reverse=True)
     except (OSError, ValueError, KeyError, ZeroDivisionError) as error:
         olex_core.SetBadReflections(iter([]), False)
