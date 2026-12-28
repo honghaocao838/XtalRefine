@@ -20,3 +20,23 @@ makensis src/setup.nsi
 ```
 
 Different toolchains or CUDA images can change the DLL hash. For a changed engine, regenerate the manifest, binary ranges and checks in rebuild.ps1, gpu.ps1 and bridge/manage.ps1 before shipping updates.
+
+## Linux GPU 3.3.2
+
+On native Linux x64 or ARM64 with the .NET 8.0.428 SDK, dpkg, Python 3 and curl, run these commands from the repository root. Set arch to arm64 on aarch64.
+
+```sh
+arch=x64
+bash gpu/linux/build.sh "$arch" out
+bash gpu/linux/test.sh "$arch" out
+```
+
+The build pins the Portable 3.1 archive by SHA-256, reuses its .NET runtime and reads its CUDA images without executing the old assembly. It checks the kernel source and validates each image. The GPU-only assembly is rebuilt from the GPU sources with the appropriate platform loader. Output goes to out/dist. The tests hide GPUs to check the error path. For a live device check use --doctor.
+
+To compile all CUDA images from scratch, use a fresh directory, matching CUDA 12.9 NVRTC and builtins, then run the packaging step.
+
+```sh
+python3 gpu/linux/prepare.py "$arch" fresh
+bash fresh/linux/build.sh /path/to/nvrtc/lib
+bash gpu/linux/package.sh "$arch" fresh
+```

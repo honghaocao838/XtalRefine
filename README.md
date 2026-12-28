@@ -1,10 +1,18 @@
 # XtalRefine GPU 3.3.2
 
-**简体中文** · [English](README.en.md) · Windows x64 · NVIDIA GPU · Olex2
+**简体中文** · [English](README.en.md) · Windows x64 · Linux x64 / ARM64 · NVIDIA GPU
 
-[完整安装包](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Setup-x64.exe) · [3.1 至 3.3.1 升级包](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Update-x64.exe) · [SHA-256 校验值](gpu/SHA256SUMS.txt)
+| 平台 | 安装包 | 升级包或免安装版 |
+|---|---|---|
+| Windows x64 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-Setup-x64.exe) | [Update 3.1–3.3.1](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-Update-x64.exe) |
+| Linux x64 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-x64.tar.gz) |
+| Linux ARM64 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-arm64.tar.gz) |
 
-安装前请关闭 Olex2。安装程序会在集成前自动备份 Olex2 启动脚本。重启后在 Work → Refine 中选择 XtalRefine。精修引擎沿用 3.3.1，自动选择 Ozaki-7 或 GPU FP64。GPU FP64 需要 CUDA 12 的 cuBLAS 和 cuBLASLt，不回退到 CPU。
+[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/SHA256SUMS-linux.txt)
+
+**Linux** 提供[命令行和 worker](gpu/linux/README.md)，不含 Olex2 安装向导。DEB 会升级原 3.1 软件包。若需保留旧版，请将 tar.gz 解压到另一目录。
+
+**Windows** · 安装前请关闭 Olex2。安装程序会在集成前自动备份 Olex2 启动脚本。重启后在 Work → Refine 中选择 XtalRefine。精修引擎沿用 3.3.1，自动选择 Ozaki-7 或 GPU FP64。GPU FP64 需要 CUDA 12 的 cuBLAS 和 cuBLASLt，不回退到 CPU。
 
 [显卡与 cuBLAS 说明](gpu/windows/src/README.md) · [源码构建](gpu/BUILD.md)
 

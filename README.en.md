@@ -1,10 +1,18 @@
 # XtalRefine GPU 3.3.2
 
-[简体中文](README.md) · **English** · Windows x64 · NVIDIA GPU · Olex2
+[简体中文](README.md) · **English** · Windows x64 · Linux x64 / ARM64 · NVIDIA GPU
 
-[Full setup](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Setup-x64.exe) · [Update from 3.1–3.3.1](https://raw.githubusercontent.com/honghaocao838/XtalRefine/gpu-3.3.2/downloads/XtalRefine-GPU-3.3.2-Update-x64.exe) · [SHA-256](gpu/SHA256SUMS.txt)
+| Platform | Installer | Update / Archive |
+|---|---|---|
+| Windows x64 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-Setup-x64.exe) | [Update 3.1–3.3.1](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-Update-x64.exe) |
+| Linux x64 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-x64.tar.gz) |
+| Linux ARM64 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/xtalrefine-portable_3.3.2-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/XtalRefine-GPU-3.3.2-linux-arm64.tar.gz) |
 
-Close Olex2 before installation. Setup backs up the Olex2 startup script before integration. Restart Olex2 and select XtalRefine under Work → Refine. The 3.3.1 engine selects Ozaki-7 or native GPU FP64. FP64 needs CUDA 12 cuBLAS and cuBLASLt. CPU fallback is disabled.
+[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/gpu-3.3.2/SHA256SUMS-linux.txt)
+
+**Linux** · [CLI and worker](gpu/linux/README.md). The DEB upgrades Portable 3.1 in place. Extract the tarball separately to keep both versions. No Olex2 wizard.
+
+**Windows** · Close Olex2 before installation. Setup backs up the Olex2 startup script before integration. Restart Olex2 and select XtalRefine under Work → Refine. The 3.3.1 engine selects Ozaki-7 or native GPU FP64. FP64 needs CUDA 12 cuBLAS and cuBLASLt. CPU fallback is disabled.
 
 [GPU support](gpu/windows/src/README.md) · [Build from source](gpu/BUILD.md)
 
