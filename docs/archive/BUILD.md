@@ -1,6 +1,8 @@
+> Archived Windows beta documentation. For GPU 1.0.3, see the [current build guide](../development/BUILD.md) and [installation instructions](../../README.en.md).
+
 # Build and test from source
 
-[Home](../README.md) · [Installation](INSTALL.md) · [Validation](VALIDATION.md)
+[Home](../../README.md) · [Installation](INSTALL.md) · [Validation](../VALIDATION.md)
 
 Build on 64-bit Windows from the source archive or a checkout. Use a writable working directory. The portable runtime archive has no compiler scripts. No package restore is needed for the executable.
 
@@ -84,7 +86,7 @@ A configured but invalid executable fails the test. The suites require fresh res
 
 ## Reference data
 
-The checked-in tables are required at runtime. Keep `spacegroups.dat`, `scattering.csv`, `anomalous_dispersion.csv` and `absorption_nist.csv` beside the program. See [third-party notices](../licenses/THIRD-PARTY.txt), [space groups](../licenses/space-group-data.txt) and [absorption](../licenses/absorption-data.txt).
+The checked-in tables are required at runtime. Keep `spacegroups.dat`, `scattering.csv`, `anomalous_dispersion.csv` and `absorption_nist.csv` beside the program. See [third-party notices](../../licenses/THIRD-PARTY.txt), [space groups](../../licenses/space-group-data.txt) and [absorption](../../licenses/absorption-data.txt).
 
 The optional scripts under `scripts` document data provenance. Do not regenerate the tables during an ordinary build. The generators can overwrite tracked data. Use an isolated copy for this work. The symmetry generators use Gemmi 0.7.5, in the order `generate_spacegroups.py` then `generate_higher_spacegroups.py`. The absorption generator accepts a local source or fetches a hash-checked reference. The dispersion generator requires a separately supplied local program and the absorption grid.
 

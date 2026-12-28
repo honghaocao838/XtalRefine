@@ -9,8 +9,11 @@ TARGETS = ("x64", "linux-arm64")
 
 
 def inputs(target):
-    roots = {"base": HERE.parent, "common": HERE / "common", "target": HERE / target,
-             target: HERE / target}
+    repo = HERE.parents[1]
+    roots = {
+        "base": repo, "data": repo / "data", "core": repo / "src/core",
+        "common": HERE / "common", "target": HERE / target, target: HERE / target,
+    }
     seen = set()
     for line in (HERE / "files.tsv").read_text(encoding="utf-8").splitlines():
         origin, name = line.split("\t")
@@ -21,7 +24,7 @@ def inputs(target):
         if origin in TARGETS and origin != target:
             continue
         root = roots[origin]
-        src = root / path
+        src = root / (path.relative_to("src") if origin == "core" else path)
         if not src.is_file() or src.resolve() != src or not src.is_relative_to(root):
             raise ValueError(f"Missing file or unexpected link at {src}")
         yield src, path

@@ -94,7 +94,7 @@ See [Sheldrick, Crystal structure refinement with SHELXL](https://journals.iucr.
 
 Use the source checkout with a built XtalRefine executable. The generator uses Python 3.8+ and the bundled scattering table. It creates synthetic data with a deterministic perturbation for illustration. The examples share a single synthetic model and reflection file. They do not measure performance on an experimental population.
 
-Run the automated index and map checks in the [build guide](BUILD.md) or use the commands below. From the checkout root, use fresh output directories for each engine. The final command in the loop requires your own SHELXL installation on PATH. No SHELXL program or output is distributed with XtalRefine.
+Run the automated index and map checks in the [build guide](archive/BUILD.md) or use the commands below. From the checkout root, use fresh output directories for each engine. The final command in the loop requires your own SHELXL installation on PATH. No SHELXL program or output is distributed with XtalRefine.
 
 ```powershell
 python .\scripts\generate_comparison.py .\probe

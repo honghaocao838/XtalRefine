@@ -1,6 +1,6 @@
 # Benchmark notes
 
-These are historical Linux measurements on one RTX 3090 system and a separate [multi-host comparison](history/README.md). The measured builds predate portable 3.1. The release checks for portable 3.1 are listed in [the Portable 3.1 archive](../docs/PORTABLE_3.1.en.md). There are no new GPU timings for that build.
+These are historical Linux measurements on one RTX 3090 system and a separate [multi-host comparison](history/README.md). The measured builds predate portable 3.1. The release checks for portable 3.1 are listed in [the Portable 3.1 archive](../docs/archive/PORTABLE_3.1.en.md). There are no new GPU timings for that build.
 
 ## One host, 20 updates
 
@@ -44,4 +44,4 @@ for folder in synthetic/M*; do
 done
 ```
 
-For timing studies, record the exact binary version, GPU mode, CPU affinity, thread limits, actual accepted steps, stopping state, parameter counts and both matrix ranks. Compare whole-process timing separately from persistent-worker timings. The source includes [a Linux GPU worker harness](../source/common/linux/BENCH.md).
+For timing studies, record the exact binary version, GPU mode, CPU affinity, thread limits, actual accepted steps, stopping state, parameter counts and both matrix ranks. Compare whole-process timing separately from persistent-worker timings. The source includes [a Linux GPU worker harness](../src/platform/common/linux/BENCH.md).

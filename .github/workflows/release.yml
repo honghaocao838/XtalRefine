@@ -1,0 +1,41 @@
+name: Verify and publish a draft release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft and tag (vX.Y.Z)
+        required: true
+      publish:
+        type: boolean
+        description: Publish after verification and set as latest
+        default: false
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.repository == 'honghaocao838/XtalRefine' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check release metadata and packages
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          version=${TAG#v}
+          gh api "repos/$GH_REPO/contents/packaging/windows/SHA256SUMS.txt?ref=$TAG" --jq .content | base64 -d > windows.sha
+          gh release download "$TAG" --dir assets
+          cd assets
+          cmp ../windows.sha SHA256SUMS.txt
+          sha256sum XtalRefine-GPU-"$version"-{Setup,Update}-x64.exe > ../windows.actual
+          cmp ../windows.actual SHA256SUMS.txt
+          sha256sum XtalRefine-GPU-"$version"-linux-{arm64,x64}.tar.gz xtalrefine-portable_"$version"-1_{amd64,arm64}.deb > ../linux.actual
+          diff -u <(sort ../linux.actual) <(sort SHA256SUMS-linux.txt)
+          test "$(ls -A | wc -l)" -eq 8
+      - name: Publish verified draft
+        if: inputs.publish
+        run: gh release edit "$TAG" --draft=false --latest

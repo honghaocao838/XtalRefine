@@ -21,10 +21,10 @@ To remove the program, use Windows Apps or the installed `Uninstall.exe`. The un
 The installer uses the published Windows x64 portable ZIP. Its SHA-256 is pinned in `build.py`. The build uses Python 3.10+, NSIS 3.09 with Unicode plug-ins and Zig 0.13.0. No GPU or Windows SDK is required. Run from the repository root with `makensis` and `zig` on PATH, or set `ZIG` to the compiler path.
 
 ```bash
-python3 packaging/windows/build.py archives/XtalRefine-portable-3.1-windows-x64.zip --out out/setup
-cd packaging/windows
-cc -std=c11 -Wall -Wextra -Werror -Itests tests/test-probe.c -o ../../out/test-probe
-../../out/test-probe
+python3 packaging/portable-3.1/windows/build.py archives/XtalRefine-portable-3.1-windows-x64.zip --out out/setup
+cd packaging/windows/native
+cc -std=c11 -Wall -Wextra -Werror -Itests tests/test-probe.c -o ../../../out/test-probe
+../../../out/test-probe
 ```
 
 The two native programs target AMD64. NSIS uses its standard Unicode bootstrap and rejects non-x64 systems. The launcher passes the original arguments, current working directory, standard streams and exit status to the bundled host. The hardware probe also runs independently as `XtrProbe.exe`. It returns 0 for predicted Ozaki-7, 10 for native GPU FP64, 20 for CPU fallback and 30 for an inconclusive check. The runtime makes the final decision.

@@ -92,6 +92,8 @@ def query_shelxl_anodes(shelxl_exe):
 
 
 def main():
+    root = Path(__file__).resolve().parents[1]
+    table_dir = root / "data" if (root / "data").is_dir() else root
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--gemmi-directory",
@@ -106,12 +108,12 @@ def main():
     parser.add_argument(
         "--nist-csv",
         type=Path,
-        default=Path(__file__).resolve().parents[1] / "absorption_nist.csv",
+        default=table_dir / "absorption_nist.csv",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(__file__).resolve().parents[1] / "anomalous_dispersion.csv",
+        default=table_dir / "anomalous_dispersion.csv",
     )
     args = parser.parse_args()
     if args.gemmi_directory and args.gemmi_directory.exists():

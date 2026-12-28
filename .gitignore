@@ -44,19 +44,19 @@ check-[0-9]*/
 evaluation/
 
 # Published reference tables and synthetic fixtures
-!/absorption_nist.csv
-!/anomalous_dispersion.csv
-!/scattering.csv
+!/data/absorption_nist.csv
+!/data/anomalous_dispersion.csv
+!/data/scattering.csv
 !/examples/twin.ins
 !/examples/twin.hkl
-!/tests/data/*/m.ins
-!/tests/data/*/m.hkl
+!/tests/upstream/data/*/m.ins
+!/tests/upstream/data/*/m.hkl
 
 
 # Portable build trees and public controls
 /out/
 /bench/replay/
-!/source/common/linux/global.json
+!/src/platform/common/linux/global.json
 !/bench/cpu-pairs.csv
 !/bench/gpu-replays.csv
 !/bench/history/models-20.csv

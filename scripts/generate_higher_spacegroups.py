@@ -25,6 +25,8 @@ if gemmi.__version__ != '0.7.5':
     raise RuntimeError('Reproduction requires Gemmi 0.7.5')
 
 table = args.package_directory / 'spacegroups.dat'
+if not table.exists():
+    table = args.package_directory / 'data/spacegroups.dat'
 low = [row for row in table.read_text(encoding='utf-8-sig').splitlines()
        if int(row.split('|')[0]) <= 74]
 assert len(low) == 374, 'Expected the retained 374 low-symmetry settings'

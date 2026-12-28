@@ -8,6 +8,10 @@ import csv
 import math
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+TABLE_DIR = ROOT / "data" if (ROOT / "data").is_dir() else ROOT
+
+
 CELL = (8.0, 9.0, 10.0)
 # Symbol, fractional coordinates, U11, U22, U33. Off-diagonal Uij are zero.
 SITES = (
@@ -74,7 +78,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path, help='New directory for synthetic inputs')
     args = parser.parse_args()
-    source = Path(__file__).resolve().parents[1]/'scattering.csv'
+    source = TABLE_DIR / 'scattering.csv'
     with source.open(encoding='utf-8-sig') as stream:
         table = {r[0]: list(map(float, r[1:])) for r in csv.reader(stream)
                  if r and r[0] in DISP}

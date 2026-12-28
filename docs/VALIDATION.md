@@ -1,6 +1,6 @@
 # Validation and interpretation
 
-[Home](../README.md) · [Build and test](BUILD.md) · [Limitations](KNOWN_ISSUES.md)
+[Home](../README.md) · [Build and test](archive/BUILD.md) · [Limitations](KNOWN_ISSUES.md)
 
 ## XtalRefine 0.14.0-beta.1
 
@@ -18,13 +18,13 @@ Tests for this beta used Windows x64, the CPU path and one NVIDIA GeForce RTX 50
 | Interactive refinement, earlier build | The native Refine macro ran four and thirty cycles on working copies. Nine four-cycle runs on two drives reproduced the earlier per-parameter CSV, per-cycle CSV, uncertainty summary and FCF byte for byte. This check used a single model. |
 | Bridge | Nineteen bridge tests and four installer tests passed in the latest local check. The embedded Python environment includes cctbx. An earlier live Olex2 session migrated a legacy default, ran four GPU cycles on a working copy and displayed the NPD review. The listing opened as UTF-8 and the FCF reported LIST 4. External PLATON execution remains untested. |
 
-A precompiled image can pass inspection even when a particular GPU or driver cannot execute it. Physical RTX 30 and 40 testing remains open. Run `verify-device.ps1 -RequireGpu` on each machine. The sample requires a BASF1 within 0.0001 of 0.35, a CPU/GPU absolute difference below 0.0000001, valid covariance and 20 accepted cycles. The script also checks the capacity report when a GPU is used. Retain `device-test.json` with the driver version when reporting device results.
+A precompiled image can pass inspection even when a particular GPU or driver cannot execute it. Physical RTX 30 and 40 testing remains open. Run `XtalRefine.exe --doctor` on each machine. The sample requires a BASF1 within 0.0001 of 0.35, a CPU/GPU absolute difference below 0.0000001, valid covariance and 20 accepted cycles. The script also checks the capacity report when a GPU is used. Retain `device-test.json` with the driver version when reporting device results.
 
 ## Direct comparisons on synthetic data
 
 The [SHELXL comparison](SHELXL_COMPARISON.md) documents new runs on eight synthetic inputs using SHELXL 2025/1, XtalRefine CPU and XtalRefine CUDA. The LIST 6 index sets matched up to inversion on all eight. Five were zero-cycle evaluations and three used 12 cycles of refinement. The tests cover an iodine displacement, resolution cutoffs, RIGU settings and consistency between refined peaks and summary fields. The source archive contains the generator and regression script.
 
-Eleven external checks passed across five built-in suites. Each success identifies its measured quantities and the version from a new listing. The combined-restraint check tests observed R1 and FVAR2 + FVAR3. An unset SHELXL_EXE produced SKIP. An invalid path, a failing executable, an empty result and an unrecognized listing each produced a nonzero exit and replaced any previous success report. See the [test commands](BUILD.md).
+Eleven external checks passed across five built-in suites. Each success identifies its measured quantities and the version from a new listing. The combined-restraint check tests observed R1 and FVAR2 + FVAR3. An unset SHELXL_EXE produced SKIP. An invalid path, a failing executable, an empty result and an unrecognized listing each produced a nonzero exit and replaced any previous success report. See the [test commands](archive/BUILD.md).
 
 ## Resolution selection in this build
 
@@ -42,7 +42,7 @@ The 2,688 SHEL runs account for 697,281 retained indices summed across tests. Tw
 
 The angular exceptions occur close to a binary32 rounding midpoint. The first two differences were at 26.5130445° and 26.9210438°. A separate 900-case series within the 2,038 tests agreed throughout. XtalRefine uses the platform sine function and applies a separate physical Bragg check. Do not assume identical inclusion of a reflection exactly on an angular cutoff. Inspect the selection list when migrating a model.
 
-The public regression script includes a smaller deterministic set for the exact 1.20 Å cutoff, reversed and neighboring limits, HKLF 5, cubic and oblique cells, compact output and angular selection. It also checks the map reports, RESI input and output and differences between CPU and GPU execution on the same synthetic examples. See the [reproduction instructions](BUILD.md).
+The public regression script includes a smaller deterministic set for the exact 1.20 Å cutoff, reversed and neighboring limits, HKLF 5, cubic and oblique cells, compact output and angular selection. It also checks the map reports, RESI input and output and differences between CPU and GPU execution on the same synthetic examples. See the [reproduction instructions](archive/BUILD.md).
 
 ## Large-model regression and historical comparison
 

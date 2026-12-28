@@ -1,6 +1,8 @@
+> Archived Windows beta documentation. For GPU 1.0.3, see the [current build guide](../development/BUILD.md) and [installation instructions](../../README.en.md).
+
 # Installation and device checks
 
-[Home](../README.md) · [Run a refinement](USAGE.md) · [Build from source](BUILD.md)
+[Home](../../README.md) · [Run a refinement](../USAGE.md) · [Build from source](BUILD.md)
 
 ## Portable program
 
@@ -8,7 +10,7 @@ Use 64-bit Windows with .NET Framework 4.8 and Windows PowerShell 5.1 for the he
 
 1. Get `SHA256SUMS.txt` and the Windows archive from the same release. Compare the printed digest with the entry bearing the exact archive name. The checksums help detect a damaged download. These beta binaries are unsigned.
 2. Extract the archive into its own directory. Keep the data tables, examples, scripts and bridge beside the executable. Avoid mixing versions.
-3. Run the synthetic example in the [README](../README.md). You can move the complete directory before installing the optional Olex2 hook.
+3. Run the synthetic example in the [README](../../README.md). You can move the complete directory before installing the optional Olex2 hook.
 
 ```powershell
 Get-FileHash .\XtalRefine-0.14.0-beta.1-windows-x64.zip -Algorithm SHA256

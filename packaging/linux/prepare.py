@@ -6,16 +6,16 @@ import subprocess
 import sys
 
 here = Path(__file__).resolve().parent
-gpu = here.parent
+repo = here.parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("arch", choices=("x64", "arm64"))
 parser.add_argument("out", type=Path)
 args = parser.parse_args()
 out = args.out.resolve()
 arm = args.arch == "arm64"
-subprocess.run([sys.executable, gpu.parent/"source/prepare.py",
+subprocess.run([sys.executable, repo/"src/platform/prepare.py",
                 "linux-arm64" if arm else "x64", out], check=True)
-for path in (gpu/"engine").glob("*.cs"):
+for path in (repo/"src/gpu").glob("*.cs"):
     if arm and path.name in ("LinuxCuda.cs", "StudyPackage.cs"):
         # Keep AArch64 driver paths, JetPack handling and the SBSA library URL.
         continue
@@ -26,7 +26,7 @@ for path in (gpu/"engine").glob("*.cs"):
         text = text.replace("capability==103?9", "capability==103||capability==121?9")
         text = text.replace('+" x64 portable"', '+" ARM64 portable"')
     (out/"src"/path.name).write_text(text)
-shutil.copyfile(gpu/"windows/src/bridge/LICENSE.txt", out/"LICENSE.txt")
+shutil.copyfile(repo/"integrations/olex2/LICENSE.txt", out/"LICENSE.txt")
 shutil.copyfile(here/"README.md", out/"platform/PACKAGE.md")
 pack = out/"platform/pack.py"
 pack.write_text(pack.read_text().replace("XtalRefine-portable-3.1-", "XtalRefine-GPU-1.0.3-"))

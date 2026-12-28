@@ -1,6 +1,6 @@
 # Refinement guide
 
-[Home](../README.md) · [Olex2](INSTALL.md) · [Known issues](KNOWN_ISSUES.md)
+[Home](../README.md) · [Olex2](archive/INSTALL.md) · [Known issues](KNOWN_ISSUES.md)
 
 ## Start from an input pair
 

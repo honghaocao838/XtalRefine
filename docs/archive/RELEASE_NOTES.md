@@ -1,10 +1,12 @@
+> Archived Windows beta documentation. For GPU 1.0.3, see the [current build guide](../development/BUILD.md) and [installation instructions](../../README.en.md).
+
 # XtalRefine 0.14.0-beta.1
 
 Public beta for Windows x64. XtalRefine is the new name of CrystalRefine-GPU. This version focuses on GPU compatibility and on making the scientific status of a run visible in the CLI, CIF and Olex2.
 
 ## Before using a result
 
-Read the [comparison with SHELXL](docs/SHELXL_COMPARISON.md). Check the selected reflections, residual density, uncertainties and convergence before using a result. Earlier local builds have the same version string. Use the release SHA-256 sums to identify the archives.
+Read the [comparison with SHELXL](../SHELXL_COMPARISON.md). Check the selected reflections, residual density, uncertainties and convergence before using a result. Earlier local builds have the same version string. Use the release SHA-256 sums to identify the archives.
 
 ## What's changed
 
@@ -36,7 +38,7 @@ Extract the complete folder. Start with the example in the README. The GPU path 
 
 Keep the old folder and project history. Install to a new directory. The executable is `XtalRefine.exe` and Olex2 commands use `spy.xtr`. The worker readiness and completion prefixes now use `__XTR_`. Set `XTR_WORKER_CACHE_MB` to tune retained device memory. Restart Olex2 after switching hooks.
 
-Some explicit OMIT 2θ limits can still differ by one reflection at a rounding boundary. See [validation details](docs/VALIDATION.md). The corrected peak search can add work, especially on dense grids and with short Q lists.
+Some explicit OMIT 2θ limits can still differ by one reflection at a rounding boundary. See [validation details](../VALIDATION.md). The corrected peak search can add work, especially on dense grids and with short Q lists.
 
 This is an evaluation release. Check model validity, convergence, uncertainties and experimental metadata independently. The program supports a subset of SHELX-style instructions. BLOC block refinement is unsupported. A saved result may require review.
 

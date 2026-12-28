@@ -16,7 +16,7 @@ The GPU edition requires a compatible NVIDIA GPU and driver. It has no CPU fallb
 | Linux x64 · 1.0.3（20261228） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-x64.tar.gz) |
 | Linux ARM64 · 1.0.3（20261228） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-arm64.tar.gz) |
 
-[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
+[Windows SHA-256](packaging/windows/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
 
 ## Quick start
 
@@ -66,10 +66,10 @@ The DEB replaces Portable 3.1. To keep both versions, extract the tarball into a
 
 ## Documentation
 
-- [Windows GPU and cuBLAS setup](gpu/windows/src/README.md) · [Linux CLI and worker](gpu/linux/README.md)
+- [Windows GPU and cuBLAS setup](packaging/windows/src/README.md) · [Linux CLI and worker](packaging/linux/README.md)
 - [Known limitations](docs/KNOWN_ISSUES.md) · [Comparisons with SHELXL](docs/SHELXL_COMPARISON.md) · [Historical benchmarks](bench/README.md)
-- [Build from source](gpu/BUILD.md) · [Portable 3.1 downloads and validation](docs/PORTABLE_3.1.en.md)
+- [Build from source](docs/development/BUILD.md) · [Repository layout](docs/development/LAYOUT.md) · [Portable 3.1 downloads and validation](docs/archive/PORTABLE_3.1.en.md)
 
 ## License
 
-**Academic Software License v1.0** · Academic non-commercial use only as defined in [section 13](LICENSE.txt). Commercial use requires separate authorization. [Upstream and earlier MIT grants](source/common/LICENSE.txt) and [third-party terms](licenses/THIRD-PARTY.txt) remain in effect.
+**Academic Software License v1.0** · Academic non-commercial use only as defined in [section 13](LICENSE.txt). Commercial use requires separate authorization. [Upstream and earlier MIT grants](src/platform/common/LICENSE.txt) and [third-party terms](licenses/THIRD-PARTY.txt) remain in effect.

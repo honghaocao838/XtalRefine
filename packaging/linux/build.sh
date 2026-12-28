@@ -3,7 +3,7 @@
 set -euo pipefail
 arch=$1
 work=$(realpath "$2")
-python3 gpu/linux/prepare.py "$arch" "$work"
+python3 packaging/linux/prepare.py "$arch" "$work"
 base=XtalRefine-portable-3.1-linux-$arch
 tarball="$work/$base.tar.gz"
 case "$arch" in
@@ -19,11 +19,11 @@ fi
 echo "$checksum  $tarball" | sha256sum -c -
 tar -xzf "$tarball" -C "$work" "$base/app/XtalRefine.dll"
 mkdir "$work/images"
-cp -r gpu/linux/images "$work/reader"
+cp -r packaging/linux/images "$work/reader"
 dotnet run --project "$work/reader" -- "$work/$base/app/XtalRefine.dll" "$work/src/kernels.cu" "$work/images"
 for sm in $expected; do
   python3 "$work/linux/check_cubin.py" "$work/images/sm_$sm.cubin" "$sm"
 done
 test "$(find "$work/images" -name '*.cubin' | wc -l)" -eq "$(wc -w <<< "$expected")"
 dotnet build "$work/linux/XtalRefine.csproj" -c Release -p:XtrKernelDir="$work/images"
-bash gpu/linux/package.sh "$arch" "$work"
+bash packaging/linux/package.sh "$arch" "$work"

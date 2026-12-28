@@ -29,8 +29,8 @@ The launchers live in `/usr/bin`. The unmodified portable file contents, license
 Place the original `XtalRefine-portable-3.1-linux-x64.tar.gz` and `XtalRefine-portable-3.1-linux-arm64.tar.gz` release assets in `archives/`. With Python 3.10+, GNU coreutils and dpkg 1.21+ on Linux, run from the repository root
 
 ```sh
-python3 packaging/debian/build.py archives --out out/deb
-python3 packaging/debian/test_hardware.py
+python3 packaging/portable-3.1/debian/build.py archives --out out/deb
+python3 packaging/portable-3.1/debian/test_hardware.py
 ```
 
 Use `--arch amd64` or `--arch arm64` to build one package. The builder checks pinned archive hashes, per-file checksums and the host ELF architecture. It requires no root privileges, network, GPU or cross-execution. Set `SOURCE_DATE_EPOCH` to override the fixed package timestamp. These steps repackage the published binaries. The repository’s `source/README.md` covers compilation.

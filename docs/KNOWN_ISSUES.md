@@ -33,7 +33,7 @@ At an exact resolution boundary, rounding can separate indices with the same ide
 
 | Symptom | First check |
 | --- | --- |
-| Auto mode reports CPU | Run `--list-targets`, `--device-info` and the [strict device check](INSTALL.md). Check driver, GPU visibility and archive type. |
+| Auto mode reports CPU | Run `--list-targets`, `--device-info` and the [strict device check](archive/INSTALL.md). Check driver, GPU visibility and archive type. |
 | Olex2 reports a bridge conflict | Close all sessions. Uninstall the old startup hook or restore its backup, then install one package and restart. |
 | Review text is missing from the short view | Use `spy.xtr.output()`, the job history and the JSON summary. Preserve UTF-8 when opening logs. |
 | A job finishes with output but no convergence | Inspect [termination states](USAGE.md) and use `--require-convergence` in scripts. |

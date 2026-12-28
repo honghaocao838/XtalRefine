@@ -1,7 +1,11 @@
 """Regenerate neutral-element NIST total attenuation table (no runtime Python dependency)."""
 from pathlib import Path
 import re,csv,argparse,hashlib,urllib.request,json,sys
-p=argparse.ArgumentParser();p.add_argument('--source',type=Path);p.add_argument('--gemmi-directory',type=Path);p.add_argument('--output',type=Path,default=Path(__file__).resolve().parents[1]/'absorption_nist.csv');a=p.parse_args()
+
+ROOT = Path(__file__).resolve().parents[1]
+TABLE_DIR = ROOT / "data" if (ROOT / "data").is_dir() else ROOT
+
+p=argparse.ArgumentParser();p.add_argument('--source',type=Path);p.add_argument('--gemmi-directory',type=Path);p.add_argument('--output',type=Path,default=TABLE_DIR / 'absorption_nist.csv');a=p.parse_args()
 if a.gemmi_directory:sys.path.insert(0,str(a.gemmi_directory))
 import gemmi
 assert gemmi.__version__=='0.7.5',gemmi.__version__

@@ -29,7 +29,7 @@ def stage(archive, work):
     if set(expected) | {'SHA256SUMS'} != names or any(sha(root / n) != h for n, h in expected.items()):
         raise SystemExit('Portable payload checksum failed.')
     for tool in ('launcher', 'probe'):
-        subprocess.run(['sh', HERE / f'build-{tool}.sh', root], check=True)
+        subprocess.run(['sh', HERE.parents[1] / 'windows/native' / f'build-{tool}.sh', root], check=True)
     for name in ('XtalRefine.exe', 'XtrProbe.exe'):
         expected[name] = sha(root / name)
         names.add(name)

@@ -16,7 +16,7 @@ Windows 用户可以直接在 Olex2 中精修。Windows 和 Linux 都提供命�
 | Linux x64 · 1.0.3（20261228） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-x64.tar.gz) |
 | Linux ARM64 · 1.0.3（20261228） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-arm64.tar.gz) |
 
-[Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
+[Windows SHA-256](packaging/windows/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
 
 ## 快速开始
 
@@ -66,10 +66,10 @@ DEB 会覆盖已安装的 Portable 3.1。若要保留旧版，请将 tar.gz 解�
 
 ## 文档
 
-- [Windows 显卡与 cuBLAS 配置](gpu/windows/src/README.md) · [Linux 命令行与 worker](gpu/linux/README.md)
+- [Windows 显卡与 cuBLAS 配置](packaging/windows/src/README.md) · [Linux 命令行与 worker](packaging/linux/README.md)
 - [已知限制](docs/KNOWN_ISSUES.md) · [与 SHELXL 对比的方法](docs/SHELXL_COMPARISON.md) · [历史性能测试](bench/README.md)
-- [源码构建](gpu/BUILD.md) · [Portable 3.1 下载与验证](docs/PORTABLE_3.1.md)
+- [源码构建](docs/development/BUILD.md) · [目录说明](docs/development/LAYOUT.md) · [Portable 3.1 下载与验证](docs/archive/PORTABLE_3.1.md)
 
 ## 许可
 
-**Academic Software License v1.0** · 仅限[第 13 条](LICENSE.txt)规定的非商业学术用途。收费解析及商业产品研发等用途须另行取得授权。[上游及旧版 MIT 授权](source/common/LICENSE.txt)和[第三方许可](licenses/THIRD-PARTY.txt)继续有效。
+**Academic Software License v1.0** · 仅限[第 13 条](LICENSE.txt)规定的非商业学术用途。收费解析及商业产品研发等用途须另行取得授权。[上游及旧版 MIT 授权](src/platform/common/LICENSE.txt)和[第三方许可](licenses/THIRD-PARTY.txt)继续有效。

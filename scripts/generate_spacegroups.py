@@ -2,6 +2,10 @@
 from pathlib import Path
 import gemmi
 
+ROOT = Path(__file__).resolve().parents[1]
+TABLE_DIR = ROOT / "data" if (ROOT / "data").is_dir() else ROOT
+
+
 rows=[]
 for group in gemmi.spacegroup_table():
     if group.number>74:
@@ -13,5 +17,5 @@ for group in gemmi.spacegroup_table():
         continue
     rows.append('|'.join([str(group.number),group.xhm(),group.hall,group.qualifier,
                           ';'.join(op.triplet() for op in operations)]))
-(Path(__file__).resolve().parents[1]/'spacegroups.dat').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+(TABLE_DIR / 'spacegroups.dat').write_text('\n'.join(rows)+'\n',encoding='utf-8')
 print('Generated',len(rows),'settings using Gemmi',gemmi.__version__)
