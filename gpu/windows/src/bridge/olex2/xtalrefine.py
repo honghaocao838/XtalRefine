@@ -366,92 +366,119 @@ def _install_absolute_panel():
     Analysis.HOS_instance.make_HOS_html = make_HOS_html
 
 
+def _echo_native(row, level):
+    """Use XL's current output material, including the user's dark theme."""
+    if threading.current_thread() is not threading.main_thread() or not OV.HasGUI():
+        return False
+    # Do not log the Echo/SetMaterial calls as additional console messages.
+    log_level = getattr(getattr(olx, 'py', None), 'LogLevel', None)
+    previous = log_level() if callable(log_level) else None
+    mute = previous in ('m', 'mf', 'fm')
+    try:
+        if mute:
+            log_level('0')
+        if level:
+            return bool(olx.Echo(row, m=level))
+        # Echo accepts only named materials. Olex2 copies the material into
+        # the row synchronously. Restore the slot before any GUI refresh.
+        xl = olx.GetMaterial('execout')
+        saved = olx.GetMaterial('exception')
+        if not all(isinstance(m, str) and re.fullmatch(r'\d+;[0-9.;,+ eE-]+', m)
+                   for m in (xl, saved)):
+            return False
+        try:
+            if not olx.SetMaterial('exception', xl):
+                return False
+            return bool(olx.Echo(row, m='exception'))
+        finally:
+            olx.SetMaterial('exception', saved)
+    finally:
+        if mute:
+            log_level(previous)
+
+
 def _emit_line(line):
-    # Windows Olex2 native logs can lose UTF-8 continuation bits in olex.post.
-    # The full .console.txt and the snapshot files keep their original Unicode.
+    # The full console file retains Unicode even on legacy Windows hosts.
     line = str(line).encode('ascii', 'backslashreplace').decode('ascii')
     for part in line.splitlines() or ['']:
-        rows = textwrap.wrap(part, 94, subsequent_indent='  ', break_on_hyphens=False) or ['']
-        for row in rows:
+        level = None
+        if re.match(r'(?i)^\s*(?:XTR )?(?:error|fatal)\b', part):
+            level = 'error'
+        elif re.match(r'(?i)^\s*(?:\*\* )?(?:warn(?:ing)?|review|no improving|shift convergence halted)\b', part):
+            level = 'warning'
+        for row in textwrap.wrap(part, 80, subsequent_indent='  ', break_on_hyphens=False) or ['']:
+            try:
+                if row and _echo_native(row, level):
+                    continue
+            except Exception:
+                pass  # Older hosts and batch runs still get the console text.
             print(row)
     sys.stdout.flush()
 
 
-_HISTORY_HEADER = 'Cycle shifts using final esds'
-_HISTORY_ROW = re.compile(r'^\s*Cycle\s+(\d+)\s+(Mean\s*=.*)$')
+_CYCLE = re.compile(r'^Cycle\s+(\d+):\s+wR2 = (\S+)\s+R1 = (\S+)\s+GooF = (\S+)(.*)$')
 _SHIFT_LINES = ('Mean shift/esd', 'Mean shift/s.u.', 'Max. shift =', 'Max. dU =',
-                'Shift check:', 'Shift diagnostics:', 'Largest raw parameter shift',
-                'Shift/esd unavailable')
+                'Shift check:', 'Largest raw parameter shift', 'Shift/esd unavailable')
 
 
 def _live_line(line):
-    """Keep cycles and safety messages live. Full tables stay in the disk log."""
-    if line.startswith(_HISTORY_HEADER) or _HISTORY_ROW.match(line):
-        return  # These use the final covariance, only available after the fit.
-    if line.startswith('Cycle '):
-        # The pipe is absent for a cycle with ADP shifts but no site shifts.
-        parts = re.split(r'\s*\|\s*|\s+(?=Max\. (?:shift|dU)\s*=)', line, maxsplit=1)
-        if len(parts) == 1:
-            _emit_line(line)
-            return
-        heading, movement = parts
-        damped = re.search(r'\[damped=[^\]]+\]', movement)
-        if damped:
-            heading += ' ' + damped.group()
-            movement = movement.replace(damped.group(), '', 1)
-        _emit_line(heading.rstrip())
-        if movement.strip():
-            _emit_line('  ' + ' '.join(movement.split()).replace(' Max. dU =', '  Max. dU ='))
-    elif (line.startswith(('XtalRefine ', 'WARNING', '** Warning', 'ERROR', 'Note:', 'NOTE:',
+    """One row per accepted step. Earlier shift/esd estimates stay in the log."""
+    cycle = _CYCLE.match(line)
+    if cycle:
+        number, wr2, r1, goof, tail = cycle.groups()
+        if int(number) == 1:
+            _emit_line('Cycle    R1(obs)       wR2      GooF')
+        # Remove only the two known movement fields. Preserve damping, twin
+        # fractions, extinction, absolute structure and unrecognised messages.
+        tail = re.sub(r'Max\. (?:shift|dU)\s*=\s*(?:n/a|[-+.0-9Ee]+(?: A)? for \S+)', '', tail)
+        extras = ' '.join(tail.lstrip(' |').split())
+        _emit_line(('%5s %10s %9s %9s  %s' % (number, r1, wr2, goof, extras)).rstrip())
+    elif line.startswith('Cycle shifts using final esds'):
+        return
+    elif line.startswith('Review: XTR status cycle_limit |'):
+        # Keep the undamped check distinct from the final accepted shift.
+        match = re.fullmatch(r'Review: XTR status cycle_limit \| lambda \S+ \| max undamped '
+                             r'unconstrained shift/s.u. (\S+) \| min U (\S+) A\^2 \| undamped parameter (.+)', line)
+        _emit_line(('Review: undamped shift/s.u. %s, min U %s A^2, parameter %s' %
+                    match.groups()) if match else line)
+    elif line.startswith('Data:'):
+        _emit_line(line)
+    elif line.startswith('Model:'):
+        _emit_line(line.split(', WGHT ', 1)[0])
+    elif (line.startswith(('Cycle ', 'XtalRefine ', 'WARNING', '** Warning', 'ERROR', 'Note:', 'NOTE:',
                            'Applied ', 'No improving ', 'Shift convergence halted:', 'Solvent mask:'))
           or re.match(r'(?i)^\s*(?:review|warn(?:ing)?|error|fatal|notice)\b', line)):
         _emit_line(line)
 
 
 def _report_shifts(log):
-    """Summarize earlier steps against the final esds, then the last step."""
-    earlier = {}
-    final = []
-    last_cycle = 0
-    for row in log.splitlines():
-        cycle = re.match(r'^Cycle\s+(\d+):', row)
-        if cycle:
-            last_cycle = int(cycle.group(1))
-            continue
-        previous = _HISTORY_ROW.match(row)
-        if previous:
-            earlier[int(previous.group(1))] = previous.group(2).strip()
-        elif row.lstrip().startswith(_SHIFT_LINES):
-            final.append(row.strip())
-    # Never present the final cycle twice, even in a log with a full history.
-    if last_cycle:
-        earlier.pop(last_cycle, None)
-    if earlier:
-        _emit_line('Earlier shifts using final esds (retrospective):')
-        for number, summary in earlier.items():
-            _emit_line('  #%d  %s' % (number, summary))
-    for row in dict.fromkeys(final):
-        _emit_line(row)
+    for row in dict.fromkeys(line.strip() for line in log.splitlines()):
+        if row.startswith(_SHIFT_LINES):
+            _emit_line(row)
 
 
 def _final_report(log, quality, note, cif):
-    """Never replay a second copy of the live cycles on the model canvas."""
+    """Report final statistics and safety checks without replaying cycles."""
     if note:
         _emit_line(note)
+    rows = log.splitlines()
+    elapsed = ''
+    for line in rows:
+        if line.startswith(('wR2 = ', 'R1 = ', 'Flack x =', 'Hooft y =', 'Twin BASF =', 'Extinction x =')):
+            _emit_line(line.split(' [', 1)[0].replace('GooF = S = ', 'GooF = '))
+        elif line.startswith('Total elapsed time:'):
+            elapsed = line.replace('Total elapsed time:', 'Time:', 1)
     _report_shifts(log)
-    for line in log.splitlines():
-        if line.startswith(('wR2 = ', 'R1 = ', 'Total elapsed time:',
-                            'Flack x =', 'Hooft y =', 'Twin BASF =', 'Extinction x =')):
-            _emit_line(line.split(' [', 1)[0])
     lo = quality.get('minimum_adp_eigenvalue_A2')
+    if isinstance(lo, (int, float)) and lo <= 0:
+        _emit_line('WARNING NPD: min U = %.6g A^2. Check element, SOF and ADP restraints.' % lo)
     status = quality.get('termination_reason') or 'unknown'
-    if isinstance(lo, (int, float)):
-        status += ' | min U = %.6g A^2' % lo
-        if lo <= 0:
-            _emit_line('WARNING NPD: check the element, SOF and ADP restraints before continuing.')
-    _emit_line('XTR: ' + status + (' | CIF written' if cif else ' | no CIF'))
-    _emit_line('Full log: spy.xtr.output()    Parameter shifts: spy.xtr.shifts()')
-
+    if status == 'cycle_limit':
+        _emit_line('WARNING: Cycle limit reached. Check parameter shifts with spy.xtr.shifts()')
+    else:
+        _emit_line('XTR: ' + status)
+    _emit_line('   '.join(x for x in (elapsed, 'CIF written' if cif else 'No CIF',
+                                      'Full log: spy.xtr.output()') if x))
 
 
 def _refresh_ui():
@@ -587,7 +614,7 @@ def shifts():
                 _emit_line(content)
                 emitted = True
                 continue
-            if content.startswith(_SHIFT_LINES + ('Least-squares cycle ', 'Mean shift/final esd',
+            if content.startswith(_SHIFT_LINES + ('Shift diagnostics:', 'Least-squares cycle ', 'Mean shift/final esd',
                                                   'Earlier cycles use final esds', 'Damping = ',
                                                   'Shift convergence halted:')):
                 in_block = False
@@ -1341,8 +1368,7 @@ def click():
         return OV.cmd('refine')
     if _RUNNING:
         return False
-    _emit_line('XtalRefine %s    Starting refinement (%s cycles)' %
-               (VERSION, OV.GetParam('snum.refinement.max_cycles', 10)))
+    _emit_line('Refinement requested: %s cycles' % OV.GetParam('snum.refinement.max_cycles', 10))
     for command in ('xgrid.Visible(false)', 'spy.gui.maps.MapView(off)', 'mode off', 'user filepath()'):
         OV.cmd(command)
     if not RunPrg.AnalyseRefinementSource():
