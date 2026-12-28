@@ -28,6 +28,31 @@ The GPU edition requires a compatible NVIDIA GPU and driver. It has no CPU fallb
 
 Uninstall XtalRefine GPU to remove both components, or XtalRefine for Olex2 to remove just the add-on. If the old uninstaller is missing, choose **Uninstall existing copy** in Setup.
 
+<img src="docs/images/installer/olex2-en.png" width="600" alt="Select the Olex2 add-on and check the folder shown below it">
+
+<details>
+<summary>View GPU checks, cuBLAS options and installation results</summary>
+
+**GPU check passed**
+
+The GTX 1660 Ti shown here uses GPU FP64. If your GPU passes the test in Ozaki-7 mode, click **Continue** as well.
+
+<img src="docs/images/installer/gpu-en.png" width="600" alt="GPU FP64 arithmetic tests passed">
+
+**cuBLAS 12 not detected**
+
+Try **Find cuBLAS** first. If you know where the libraries are, use **Choose folder** to select the directory containing both cuBLAS and cuBLASLt. Use **Download cuBLAS** if you need a local copy.
+
+<img src="docs/images/installer/cublas-en.png" width="600" alt="Find, browse for or download cuBLAS">
+
+**Installation complete**
+
+To refine in Olex2, check that the Olex2 add-on is listed as **Installed**.
+
+<img src="docs/images/installer/finish-en.png" width="600" alt="Installation summary showing GPU FP64 and the installed Olex2 add-on">
+
+</details>
+
 **Linux**
 
 On Debian or Ubuntu, run these commands from the download directory to install the package and check your GPU environment.

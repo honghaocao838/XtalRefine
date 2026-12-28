@@ -28,6 +28,31 @@ Windows 用户可以直接在 Olex2 中精修。Windows 和 Linux 都提供命�
 
 在控制面板卸载 **XtalRefine GPU** 会同时移除关联插件。单独卸载 **XtalRefine for Olex2** 会保留引擎。旧版卸载器失效时，打开安装包，选择 **卸载已安装版本**。
 
+<img src="docs/images/installer/olex2-zh.png" width="600" alt="勾选安装 Olex2 插件，核对下方显示的 Olex2 目录">
+
+<details>
+<summary>查看 GPU 检测、cuBLAS 配置和安装完成界面</summary>
+
+**GPU 检测通过**
+
+图中的 GTX 1660 Ti 使用 GPU FP64。若显示 GPU Ozaki-7，测试通过后也可以直接点“下一步”。
+
+<img src="docs/images/installer/gpu-zh.png" width="600" alt="GPU FP64 计算测试通过">
+
+**未检测到 cuBLAS 12**
+
+先点“自动查找 cuBLAS”。知道运行库位置时，可手动选择同时包含 cuBLAS 和 cuBLASLt 的目录。本机没有这两个库时，再点“下载 cuBLAS”。
+
+<img src="docs/images/installer/cublas-zh.png" width="600" alt="未检测到 cuBLAS 时可自动查找、手动选择目录或下载">
+
+**安装完成**
+
+要在 Olex2 中精修，请确认“Olex2 插件”一栏显示“已安装”。
+
+<img src="docs/images/installer/finish-zh.png" width="600" alt="安装结果显示 GPU FP64 和已安装的 Olex2 插件">
+
+</details>
+
 **Linux**
 
 在 Debian 或 Ubuntu 上，从下载目录运行以下命令安装并检查 GPU 环境。
