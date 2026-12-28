@@ -813,6 +813,9 @@ def _run_refinement(cycles, backend, normal_scattering, optimize_weights, max_pe
             prior_ins = os.path.join(previous, 'legacy-input.ins' if migrated else os.path.basename(target) + '.ins')
             shutil.copyfile(live_ins, prior_ins)
         # Preserve all user-supplied DISP terms. The engine supplies any missing tabulated mu.
+        # Match Olex2 before either the mask snapshot or the final INS export.
+        if str(OV.GetParam('snum.auto_hydrogen_naming', True)).strip().lower() in ('true', '1', 'yes', 'on'):
+            olx.FixHL()
         mask_state = solvent_mask.prepare_for_refinement(
             OV, olx, original, hkl, _emit_line, jobdir, backend=backend
         )

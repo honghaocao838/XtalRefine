@@ -20,7 +20,7 @@ function Verify($dir,$expected){
 }
 function UpgradeFiles($dir,$id){
  if($id -eq $manifestHash){return}
- if($id -in @($hash331,$hash332preview)){
+ if($id -in @($hash331,$hash332,$hash332preview)){
   [IO.File]::Copy("$PSScriptRoot\bridge\LICENSE.txt","$dir\LICENSE.txt",$true)
  foreach($rel in 'README.md','SHA256SUMS'){[IO.File]::Copy("$PSScriptRoot\$rel","$dir\$rel",$true)}
   return
@@ -41,7 +41,7 @@ function Stage {
  if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}
  if(Test-Path -LiteralPath "$Root\XtalRefine.exe"){
   $id=Digest "$Root\SHA256SUMS"
-  if($id -notin @($oldHash,$hash332preview,$hash331,$hash33,$manifestHash)){throw 'Select a supported 3.1, 3.2 or 3.3 package.'}
+  if($id -notin @($oldHash,$hash332,$hash332preview,$hash331,$hash33,$manifestHash)){throw 'Select a supported 3.1, 3.2 or 3.3 package.'}
   Verify $Root $id
   foreach($line in [IO.File]::ReadAllLines("$Root\SHA256SUMS")){
    $rel=$line.Substring(66)
@@ -108,7 +108,7 @@ function RunEngine($option){
 try {
  if($Action -ne 'Commit'){[IO.File]::Delete("$PSScriptRoot\tested.txt")}
  if($Action -eq 'Check'){
-  Set-Content -LiteralPath $log -Value 'XtalRefine GPU 3.3.2' -Encoding UTF8
+  Set-Content -LiteralPath $log -Value 'XtalRefine GPU 3.3.3' -Encoding UTF8
   Stage
   RunEngine '--gpu-check'
  }elseif($Action -eq 'Download'){
@@ -123,7 +123,7 @@ try {
   if(Test-Path -LiteralPath "$Root\XtalRefine.exe"){
    $id=Digest "$Root\SHA256SUMS"
    if($id -eq $manifestHash){Verify $Root $manifestHash;exit 0}
-   if($id -notin @($oldHash,$hash332preview,$hash331,$hash33)){throw "Installation changed during setup."}
+   if($id -notin @($oldHash,$hash332,$hash332preview,$hash331,$hash33)){throw "Installation changed during setup."}
    Verify $Root $id
    $changed=@()
    $tag=[Guid]::NewGuid().ToString('N')

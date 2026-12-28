@@ -64,6 +64,30 @@ for line in sys.stdin:
 
 
 class BridgeTests(unittest.TestCase):
+    def test_hydrogen_naming_before_mask_and_export(self):
+        for setting in (True, False, 'False', 'True'):
+            with self.subTest(setting=setting), tempfile.TemporaryDirectory() as tmp:
+                model = Path(tmp) / 'sample.res'
+                model.write_text('REM test')
+                model.with_suffix('.hkl').write_text('test')
+                events = []
+                host = SimpleNamespace(FileFull=lambda: str(model), StrDir=lambda: tmp,
+                                       ModelSrc=lambda: 'sample',
+                                       GetParam=lambda key, default=None: setting if key == 'snum.auto_hydrogen_naming' else default)
+                def export(path):
+                    events.append('export')
+                    raise RuntimeError('stop at export')
+                api = SimpleNamespace(FixHL=lambda: events.append('FixHL'), File=export)
+                def mask(ov, olx, original, hkl, *args, **kwargs):
+                    events.append('mask')
+                    return {'hkl_path': hkl}
+                with mock.patch.dict(vars(bridge), OV=host, olx=api, _emit_line=lambda *args: None), \
+                     mock.patch.dict(sys.modules, iotbx=SimpleNamespace(cif=None), History=SimpleNamespace(tree=None)), \
+                     mock.patch.object(bridge.solvent_mask, 'prepare_for_refinement', mask):
+                    bridge._run_refinement(1, 'gpu', False, False, 0, False)
+                expected = ['FixHL'] if setting in (True, 'True') else []
+                self.assertEqual(events, expected + ['mask', 'export'])
+
     def test_no_second_refinement_if_panel_fails(self):
         host = SimpleNamespace(IsControl=lambda key: False,
                                UpdateHtml=mock.Mock(side_effect=[RuntimeError('missing'), None]))

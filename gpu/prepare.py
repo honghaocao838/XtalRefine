@@ -16,7 +16,7 @@ if len(sys.argv) == 2:
 def checked(path, digest):
     data = Path(path).read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
-        sys.exit('Use the published 3.3.2 setup and matching GPU DLL.')
+        sys.exit('Use the published 3.3.3 setup and matching GPU DLL.')
     return data
 
 setup = checked(sys.argv[2], (here/'SHA256SUMS.txt').read_text()[:64])
