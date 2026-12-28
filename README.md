@@ -12,9 +12,9 @@ Windows 用户可以直接在 Olex2 中精修。Windows 和 Linux 都提供命�
 
 | 平台 | 安装包 | 升级包或免安装版 |
 |---|---|---|
-| Windows x64 · 1.0.3 | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Setup-x64.exe) | [Update 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Update-x64.exe) |
-| Linux x64 · 1.0.3 | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-x64.tar.gz) |
-| Linux ARM64 · 1.0.3 | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-arm64.tar.gz) |
+| Windows x64 · 1.0.3（20261228） | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Setup-x64.exe) | [Update 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Update-x64.exe) |
+| Linux x64 · 1.0.3（20261228） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-x64.tar.gz) |
+| Linux ARM64 · 1.0.3（20261228） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-arm64.tar.gz) |
 
 [Windows SHA-256](gpu/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
 
