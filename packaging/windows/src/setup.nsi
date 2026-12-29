@@ -10,18 +10,18 @@ CRCCheck force
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\XtalRefineOlex32"
 !define PS "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
 !ifdef PATCH
-OutFile "../XtalRefine-GPU-1.0.3-Update-x64.exe"
+OutFile "../XtalRefine-GPU-1.0.4-Update-x64.exe"
 !define KIND Update
 !else
-OutFile "../XtalRefine-GPU-1.0.3-Setup-x64.exe"
+OutFile "../XtalRefine-GPU-1.0.4-Setup-x64.exe"
 !define KIND Full
 !endif
-Name "XtalRefine GPU 1.0.3"
+Name "XtalRefine GPU 1.0.4"
 BrandingText "XtalRefine   /   Windows x64"
-VIProductVersion "1.0.3.0"
+VIProductVersion "1.0.4.0"
 VIAddVersionKey "ProductName" "XtalRefine GPU"
-VIAddVersionKey "FileDescription" "XtalRefine GPU 1.0.3 ${KIND}"
-VIAddVersionKey "FileVersion" "1.0.3"
+VIAddVersionKey "FileDescription" "XtalRefine GPU 1.0.4 ${KIND}"
+VIAddVersionKey "FileVersion" "1.0.4"
 VIAddVersionKey "LegalCopyright" "XtalRefine contributors | Academic Software License v1.0 / MIT"
 Var Params
 Var Engine
@@ -131,8 +131,8 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   IfFileExists "$INSTDIR\Uninstall.exe" bad
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\XtalRefine GPU 1.0.3\XtalRefine CLI.lnk"
-  RMDir "$SMPROGRAMS\XtalRefine GPU 1.0.3"
+  Delete "$SMPROGRAMS\XtalRefine GPU 1.0.4\XtalRefine CLI.lnk"
+  RMDir "$SMPROGRAMS\XtalRefine GPU 1.0.4"
   DeleteRegKey HKCU "${CLI}"
  ${EndIf}
  SetErrorLevel 0

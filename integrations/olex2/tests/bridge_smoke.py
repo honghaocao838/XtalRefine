@@ -47,6 +47,23 @@ bridge = bridge_without_host()
 
 
 class CifTextCompatibility(unittest.TestCase):
+    @unittest.skipIf(sgtbx is None, 'Requires iotbx')
+    def test_original_experiment(self):
+        mod = bridge.cif_metadata
+        converter = SimpleNamespace(unicode_to_cif=lambda text: text)
+        with tempfile.TemporaryDirectory() as root, mock.patch.dict(sys.modules, {'CifInfo': converter}):
+            path = Path(root) / 'test.original.cif'
+            path.write_text("data_x\n_diffrn_radiation_type synchrotron\n"
+                            "_cell_measurement_temperature 120(2)\n_exptl_crystal_colour ?\n"
+                            "_refine_ls_R_factor_gt 0.9\n_shelx_res_file 'old'\n", encoding='ascii')
+            result, provenance = mod.cif.model.block(), {}
+            mod.inherit_experiment(result, str(path), provenance)
+            self.assertEqual(set(result.keys()), {'_diffrn_radiation_type', '_cell_measurement_temperature'})
+            self.assertEqual(result['_diffrn_radiation_type'], 'synchrotron')
+            path.write_text('data_a\n_x 1\ndata_b\n_x 2\n', encoding='ascii')
+            with self.assertRaises(ValueError):
+                mod.inherit_experiment(result, str(path), {})
+
     def test_legacy_converter(self):
         converter = SimpleNamespace(unicode_to_cif=lambda text: text)
         with mock.patch.dict(sys.modules, {'CifInfo': converter}):
@@ -427,6 +444,27 @@ class BridgeTests(unittest.TestCase):
         with redirect_stdout(captured):
             bridge._final_report('Total elapsed time: 0.20 s', dict(termination_reason='shift_tests_passed'), None, True)
         self.assertEqual(captured.getvalue().strip(), 'Refinement finished.    CIF written.    Total elapsed time: 0.20 s')
+
+    def test_compact_cif(self):
+        mod = bridge.cif_metadata
+        row = "'Zn' 0.30997 1.29474 '" + 'long scattering source ' * 5 + "'"
+        block = 'loop_\n_atom_type_symbol\n_atom_type_scat_source\n' + row
+        other = 'loop_\n_atom_site_label\n' + ('C1 ' * 40)
+        text = mod._wrap_long_cif_lines(block + '\n' + other)
+        self.assertIn(row, text)
+        self.assertNotIn('C1 ' * 40, text)
+        key = '_refine_special_details'
+        twin = 'Refined as a two-component inversion twin.'
+        def merge(current, generated):
+            return mod._restore_details({key: current}, key, generated,
+                                        mod.REFINEMENT_BEGIN, mod.REFINEMENT_END)
+        self.assertEqual(merge('?', twin), twin)
+        self.assertEqual(merge('My notes', '?'), 'My notes')
+        saved = merge('My notes', twin)
+        self.assertEqual(saved, twin + '\n\nMy notes')
+        self.assertEqual(merge(saved, twin), saved)
+        multiline = '\nMask enabled.\n20 intensities floored.\n'
+        self.assertEqual(merge(multiline, multiline).strip(), multiline.strip())
 
     def test_metadata_cleanup(self):
         block = dict(_refine_special_details=(

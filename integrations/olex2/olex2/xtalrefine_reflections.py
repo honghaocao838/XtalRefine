@@ -144,20 +144,10 @@ def restore_selection_details(stem, program=None, hkl_path=None):
         program = str(block.get('_computing_structure_refinement', ''))
     if not str(program).startswith('XtalRefine'):
         return False
-    old = str(block.get('_reflns_special_details', '?'))
-    user = xtalrefine_cif._without_generated_notes(old, xtalrefine_cif.SELECTION_BEGIN, xtalrefine_cif.SELECTION_END)
-    if user in ('?', '.'):
-        user = ''
-    details = summary.get('selection_details')
-    if not details:
-        details = ('[XTR_REFLECTION_SELECTION_BEGIN]\n'
-                   'Raw reflections: {raw_reflections}; excluded input rows: {excluded_input_rows}; '
-                   'retained: {retained_reflections}; refined: {refined_reflections}; '
-                   'negative intensities floored: {floored_raw_intensities}.\n').format(**summary)
-        details += 'Instructions: ' + ('; '.join(summary['instructions']) or 'default OMIT -2 180; no SHEL limits')
-        details += '. No automatic outlier omission.\n[XTR_REFLECTION_SELECTION_END]'
-    block['_reflns_special_details'] = details + ('\n\n' + user if user else '')
-    xtalrefine_cif.restore_calculated_values(block, stem, program, hkl_path)
+    # The JSON selection_details is the full diagnostic log. Only the
+    # authenticated calculated-CIF snapshot belongs in the report.
+    if not xtalrefine_cif.restore_calculated_values(block, stem, program, hkl_path):
+        return False
     xtalrefine_cif._write_model(path, model, '.reflection-note.tmp')
     return True
 

@@ -168,16 +168,31 @@ END
   Tests.Compare(m,gpu,true);
   var refiner=new Refiner(m,gpu);
   refiner.Run();
+  File.WriteAllText(stem+".original.cif",@"data_experiment
+_diffrn_measurement_device_type 'Test instrument'
+_cell_measurement_temperature 101(2)
+_refine_ls_R_factor_gt 0.9876
+loop_
+_atom_site_label
+FAKE
+");
   OutputFiles.Write(stem+"_out",refiner);
 
   string resOut=File.ReadAllText(stem+"_out.res");
   Check(!Regex.IsMatch(resOut,@"(?m)^\s*DISP\b",RegexOptions.IgnoreCase),"Output .res contains zero DISP lines when input had no DISP");
 
   string cifOut=File.ReadAllText(stem+"_out.cif");
+  string[] cifLines=cifOut.Replace("\r","").Split('\n');
+  int sourceHeader=Array.IndexOf(cifLines,"_atom_type_scat_source");
+  Check(sourceHeader>=0 && cifLines.Skip(sourceHeader+1).TakeWhile(line=>line!="loop_").Count()==m.Elements.Count,
+        "PLATON: each atom type and its quoted scattering source share one line");
   Check(Regex.IsMatch(cifOut,@"(?m)^_diffrn_radiation_type\s+MoK\\a\s*$"),"CIF writes _diffrn_radiation_type MoK\\a (fixes 660_ALERT_1_A & 009_ALERT_1_G)");
   Check(cifOut.Contains("_chemical_formula_moiety 'C5 H8 N2 O'"),"CIF writes connected-component _chemical_formula_moiety 'C5 H8 N2 O' (fixes 048_ALERT_1_C)");
   Check(cifOut.Contains("_computing_structure_solution 'SHELXT 2018/2 (Sheldrick, 2018)'"),"CIF extracts _computing_structure_solution from HKL trailer");
   Check(cifOut.Contains("_atom_site_site_symmetry_order")&&!cifOut.Contains("_atom_site_symmetry_multiplicity"),"CIF uses _atom_site_site_symmetry_order instead of superseded _atom_site_symmetry_multiplicity (fixes 700_ALERT_1_G)");
+  Check(cifOut.Contains("_diffrn_measurement_device_type 'Test instrument'")&&cifOut.Contains("_cell_measurement_temperature 101(2)")&&!cifOut.Contains("_refine_ls_R_factor_gt 0.9876")&&!cifOut.Contains("FAKE"),"Original CIF contributes experimental metadata only");
+  if(Environment.GetEnvironmentVariable("XTR_CIF_DIAGNOSTICS")!="1")
+   Check(!cifOut.Contains("_xtalrefine_")&&!cifOut.Contains("[XTR_")&&!cifOut.Contains("using CUDA"),"Default CIF omits engine diagnostics");
   Check(Regex.IsMatch(cifOut,@"(?m)^_diffrn_reflns_av_unetI/netI\s+0\.\d+"),"CIF writes finite _diffrn_reflns_av_unetI/netI (fixes 882_ALERT_1_G)");
 
   // Check <= 80 characters outside embedded res/hkl archive blocks (fixes 802_ALERT_4_G)

@@ -4,9 +4,9 @@ type: software
 title: XtalRefine GPU
 authors:
   - name: XtalRefine contributors
-version: "1.0.3"
+version: "1.0.4"
 repository-code: "https://github.com/honghaocao838/XtalRefine"
-license-url: "https://github.com/honghaocao838/XtalRefine/blob/v1.0.3/LICENSE.txt"
+license-url: "https://github.com/honghaocao838/XtalRefine/blob/v1.0.4/LICENSE.txt"
 abstract: "Full-matrix least-squares refinement of single-crystal structures on Windows x64 with NVIDIA CUDA."
 keywords:
   - crystallography

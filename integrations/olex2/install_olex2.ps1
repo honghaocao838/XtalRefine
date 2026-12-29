@@ -130,7 +130,7 @@ except Exception as _xtr_error:
     if ($insertedBreak) {$block += $joinMarker + $newline}
     if ($preserved) {$block += $preserved + $newline}
     $updated = $before + $block + $end + $after
-    $action = "Install XtalRefine 1.0.3 using $Backend"
+    $action = "Install XtalRefine 1.0.4 using $Backend"
 }
 if ($updated -ceq $content) {
     Write-Output 'Startup hook already in the requested state.'
@@ -167,7 +167,7 @@ if ($Uninstall) {
     Write-Output 'Removed the XtalRefine startup hook. Restart Olex2.'
     if ($preserved) {Write-Output 'Restored the previous CrystalRefine-GPU hook.'}
 } else {
-    Write-Output "Installed XtalRefine 1.0.3. Backend $Backend, full audit $FullAudit, native compatibility $NativeCompat. Restart Olex2."
+    Write-Output "Installed XtalRefine 1.0.4. Backend $Backend, full audit $FullAudit, native compatibility $NativeCompat. Restart Olex2."
     if ($preserved) {Write-Output 'The previous CrystalRefine-GPU hook is inactive. Use -Uninstall to restore it.'}
 }
 Write-Output ("Backup: " + $backup)

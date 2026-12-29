@@ -103,7 +103,7 @@ function RunEngine($option){
 try {
  if($Action -ne 'Commit'){[IO.File]::Delete("$PSScriptRoot\tested.txt")}
  if($Action -eq 'Check'){
-  Set-Content -LiteralPath $log -Value 'XtalRefine GPU 1.0.3' -Encoding UTF8
+  Set-Content -LiteralPath $log -Value 'XtalRefine GPU 1.0.4' -Encoding UTF8
   Stage
   RunEngine '--gpu-check'
  }elseif($Action -eq 'Download'){

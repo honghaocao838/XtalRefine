@@ -231,7 +231,17 @@ def clean_metadata(block, gpu=False):
 def _restore_details(block, key, value, begin, end, label=''):
     match = re.search(re.escape(begin) + r'.*?' + re.escape(end), value, flags=re.S)
     if not match:
-        return value
+        # Compact CIFs carry no private delimiters. Preserve user additions
+        # on Report, including repeated Report and unknown-value placeholders.
+        notes = _without_generated_notes(block.get(key), begin, end)
+        generated = value.strip()
+        if notes in MISSING + ('.',) or notes == generated:
+            return value
+        if generated in MISSING + ('.',) or notes.startswith(generated + '\n'):
+            return notes
+        if generated.startswith(notes + '\n') or generated.endswith('\n' + notes):
+            return value
+        return generated + '\n\n' + notes
     notes = _without_generated_notes(block.get(key, value), begin, end)
     if label and notes.startswith(label):
         notes = notes[len(label):].strip()
@@ -572,6 +582,26 @@ def _read_cif_for_metadata(path):
     return cif.reader(file_path=path, strict=True).model()
 
 
+EXPERIMENT_KEYS = frozenset("""_cell_measurement_reflns_used _cell_measurement_theta_min _cell_measurement_theta_max _cell_measurement_temperature
+_diffrn_radiation_type _diffrn_radiation_monochromator _diffrn_measurement_device_type _diffrn_measurement_device _diffrn_measurement_method
+_diffrn_detector_area_resol_mean _diffrn_detector _diffrn_detector_type _diffrn_source _diffrn_source_type
+_computing_data_collection _computing_cell_refinement _computing_data_reduction _diffrn_ambient_temperature
+_exptl_absorpt_correction_t_min _exptl_absorpt_correction_t_max _exptl_absorpt_process_details _exptl_absorpt_correction_type
+_exptl_crystal_density_meas _exptl_crystal_density_method _exptl_crystal_description _exptl_crystal_colour
+_exptl_crystal_size_min _exptl_crystal_size_mid _exptl_crystal_size_max""".split())
+
+
+def inherit_experiment(result, path, provenance):
+    model = _read_cif_for_metadata(path)
+    if len(model) != 1:
+        raise ValueError('Expected one experimental CIF data block in ' + path)
+    for key, value in next(iter(model.values())).items():
+        lower = key.lower()
+        if lower in EXPERIMENT_KEYS and isinstance(value, str) and value not in MISSING + ('.',):
+            result[key] = _text(value, key)
+            provenance[lower] = {'source': path, 'explicit_edit': False}
+
+
 def capture(OV, olx):
     """Commit Olex2's editor BEFORE the model is exported/reloaded."""
     import CifInfo
@@ -589,6 +619,9 @@ def capture(OV, olx):
             print('Previous CIF metadata ignored: ' + str(error).encode('ascii', 'backslashreplace').decode('ascii'))
     sources = list(OV.GetCifMergeFilesList() or [])
     stem = os.path.splitext(OV.FileFull())[0]
+    original = stem + '.original.cif'
+    if os.path.isfile(original):
+        inherit_experiment(result, original, provenance)
     for suffix in ('.pcf', '.cif_od'):
         sidecar = stem + suffix
         if os.path.isfile(sidecar) and sidecar not in sources:
@@ -653,12 +686,19 @@ def _wrap_long_cif_lines(cif_text):
     """Wrap iotbx.cif single-line loop rows > 80 chars outside semicolon blocks (fixes 802_ALERT_4_G)."""
     out = []
     in_semi = False
+    atom_types = False
     for line in cif_text.split('\n'):
         if line.startswith(';'):
             in_semi = not in_semi
             out.append(line)
             continue
-        if in_semi or len(line) <= 80 or line.lstrip().startswith('#'):
+        # PLATON reads scattering factors by physical record. Never
+        # separate the quoted source from its element in an iotbx loop.
+        if not in_semi:
+            token = line.lstrip().lower()
+            if token.startswith(('loop_', 'data_', 'stop_', '_')):
+                atom_types = token.startswith('_atom_type_')
+        if in_semi or atom_types or len(line) <= 80 or line.lstrip().startswith('#'):
             out.append(line)
             continue
         # Only wrap outside quotes at whitespace boundary <= 80 columns
@@ -849,7 +889,10 @@ def merge(path, metadata, res_path=None):
             if lower in ('_refine_special_details', '_reflns_special_details') and block.get(key) not in MISSING:
                 if value in MISSING:
                     continue
-                value = block[key] + '\n\nOlex2 refinement notes:\n' + value
+                if value == block[key] or block[key].endswith('\n' + value):
+                    continue
+                if not value.startswith(block[key] + '\n'):
+                    value = block[key] + '\n\n' + value
             block[key] = value
     for loop in metadata.loops.values():
         loop_keys_lower = [k.lower() for k in loop.keys()]

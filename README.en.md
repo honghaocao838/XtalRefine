@@ -12,21 +12,25 @@ The GPU edition requires a compatible NVIDIA GPU and driver. It has no CPU fallb
 
 | Platform | Installer | Update / Archive |
 |---|---|---|
-| Windows x64 · 1.0.3（20261228） | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Setup-x64.exe) | [Update 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-Update-x64.exe) |
-| Linux x64 · 1.0.3（20261228） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-x64.tar.gz) |
-| Linux ARM64 · 1.0.3（20261228） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/xtalrefine-portable_1.0.3-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/XtalRefine-GPU-1.0.3-linux-arm64.tar.gz) |
+| Windows x64 · 1.0.4（20261229） | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-Setup-x64.exe) | [Update 1.0.3 / 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-Update-x64.exe) |
+| Linux x64 · 1.0.4（20261229） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/xtalrefine-portable_1.0.4-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-linux-x64.tar.gz) |
+| Linux ARM64 · 1.0.4（20261229） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/xtalrefine-portable_1.0.4-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-linux-arm64.tar.gz) |
 
-[Windows SHA-256](packaging/windows/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.3/SHA256SUMS-linux.txt)
+[Windows SHA-256](packaging/windows/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/SHA256SUMS-linux.txt)
 
 ## Quick start
 
 **Windows with Olex2**
 
-1. Close Olex2. Run **Setup** for a new installation or **Update** to upgrade from versions 3.1 through 3.3.5.
+1. Close Olex2. Run **Setup** for a new installation or **Update** to upgrade from 1.0.3 or versions 3.1 through 3.3.5.
 2. After the GPU check, select Olex2 from the list or browse to olex2.exe. Switching removes the previous startup entry. Setup backs up the script and requests permission for protected folders.
 3. Restart Olex2, load a structure and choose **XtalRefine** under **Work → Refine**.
 
 Uninstall XtalRefine GPU to remove both components, or XtalRefine for Olex2 to remove just the add-on. If the old uninstaller is missing, choose **Uninstall existing copy** in Setup.
+
+Olex2 stores CSV files under `olex2/XtalRefine` or `XtalRefine` in the project folder. Use `spy.xtr.audit(off)` to disable CSV output, `spy.xtr.audit(normal)` to restore defaults or `spy.xtr.audit(on)` for a full audit. CIF files omit engine-specific fields by default. Set `XTR_CIF_DIAGNOSTICS=1` before launch to include them.
+
+Place a single-block experimental CIF beside the input, e.g. sample.original.cif for sample.ins. CLI export fills missing instrument, temperature, crystal appearance and size, absorption correction and data collection fields, preserving TEMP and SIZE. Olex2 edits and configured merge files take precedence. Atoms, formula, refinement statistics and embedded files are excluded from this import.
 
 <img src="docs/images/installer/olex2-en.png" width="600" alt="Select the Olex2 add-on and check the folder shown below it">
 
@@ -58,7 +62,7 @@ To refine in Olex2, check that the Olex2 add-on is listed as **Installed**.
 On Debian or Ubuntu, run these commands from the download directory to install the package and check your GPU environment.
 
 ```sh
-sudo apt install "./xtalrefine-portable_1.0.3-1_$(dpkg --print-architecture).deb"
+sudo apt install "./xtalrefine-portable_1.0.4-1_$(dpkg --print-architecture).deb"
 xtalrefine --doctor
 ```
 

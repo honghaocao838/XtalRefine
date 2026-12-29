@@ -49,7 +49,51 @@ public sealed class CifOutput {
   }
   return "\n;\n"+text.TrimEnd('\n')+"\n;";
  }
- void Tag(string key,string value){b.AppendLine(key+" "+value);}
+ // The archive remains complete. Engine-specific statistics are opt-in.
+ readonly List<string> refinementNotes=new List<string>();
+ readonly bool diagnosticCif=Environment.GetEnvironmentVariable("XTR_CIF_DIAGNOSTICS")=="1";
+ // Only explicitly paired experimental scalars may enter the current model.
+ static readonly HashSet<string> ExperimentKeys=new HashSet<string>(@"_cell_measurement_reflns_used _cell_measurement_theta_min _cell_measurement_theta_max _cell_measurement_temperature
+_diffrn_radiation_type _diffrn_radiation_monochromator _diffrn_measurement_device_type _diffrn_measurement_device _diffrn_measurement_method
+_diffrn_detector_area_resol_mean _diffrn_detector _diffrn_detector_type _diffrn_source _diffrn_source_type
+_computing_data_collection _computing_cell_refinement _computing_data_reduction _diffrn_ambient_temperature
+_exptl_absorpt_correction_t_min _exptl_absorpt_correction_t_max _exptl_absorpt_process_details _exptl_absorpt_correction_type
+_exptl_crystal_density_meas _exptl_crystal_density_method _exptl_crystal_description _exptl_crystal_colour
+_exptl_crystal_size_min _exptl_crystal_size_mid _exptl_crystal_size_max".Split((char[])null,StringSplitOptions.RemoveEmptyEntries),StringComparer.OrdinalIgnoreCase);
+ readonly Dictionary<string,string> experiment=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+ void ReadExperiment(string basename){
+  if(string.IsNullOrEmpty(m.Input))return;
+  string path=Path.ChangeExtension(m.Input,".original.cif");
+  if(!File.Exists(path))return;
+  if(string.Equals(Path.GetFullPath(basename+".cif"),path,StringComparison.OrdinalIgnoreCase))
+   throw new IOException("CIF output would overwrite the original experiment: "+path);
+  var tokens=SolventMaskCifParser.TokenizeCif(File.ReadAllText(path));
+  int blocks=0;
+  for(int i=0;i<tokens.Count;i++){
+   string key=tokens[i];
+   if(key.StartsWith("data_",StringComparison.OrdinalIgnoreCase)){blocks++;continue;}
+   if(key.Equals("loop_",StringComparison.OrdinalIgnoreCase)){
+    while(i+1<tokens.Count&&tokens[i+1].StartsWith("_"))i++;
+    continue;
+   }
+   if(!ExperimentKeys.Contains(key))continue;
+   if(++i>=tokens.Count||tokens[i].StartsWith("_")||tokens[i].StartsWith("data_",StringComparison.OrdinalIgnoreCase)||tokens[i].Equals("loop_",StringComparison.OrdinalIgnoreCase))
+    throw new InvalidDataException("Missing value for "+key+" in "+path);
+   string v=tokens[i].TrimStart('\0');
+   if(v==""||v=="?"||v==".")continue;
+   string encoded=Regex.IsMatch(v,@"^[+-]?(?:\d+\.?\d*|\.\d+)(?:\(\d+\))?(?:[eE][+-]?\d+)?$")?v:Quote(v);
+   if(!experiment.TryAdd(key,encoded))throw new InvalidDataException("Duplicate experimental field "+key+" in "+path);
+  }
+  if(blocks!=1)throw new InvalidDataException("Expected one experimental CIF data block in "+path);
+ }
+ void Tag(string key,string value){
+  if(experiment.Remove(key,out string imported)&&(value=="?"||(key=="_diffrn_ambient_temperature"&&Record("TEMP")==null)))value=imported;
+  if(!diagnosticCif&&key.StartsWith("_xtalrefine_",StringComparison.Ordinal))return;
+  b.AppendLine(key+" "+value);
+ }
+ static string Fixed(double v,int places){
+  return double.IsFinite(v)?v.ToString("F"+places,Model.CI):"?";
+ }
  static string WrappedText(string value){var lines=new List<string>();foreach(string line in Ascii(value).Replace("\r","").Split('\n')){string rest=line;while(rest.Length>76){int space=rest.LastIndexOf(' ',76);if(space<1)break;lines.Add(rest.Substring(0,space));rest=rest.Substring(space+1);}lines.Add(rest);}return string.Join("\n",lines);}
  void Text(string key,string value){value=Ascii(value).Replace("\r","");if(key.Length+value.Length+3>120||value.Contains("\n"))value=WrappedText(value);Tag(key,Quote(value));}
  void FileText(string key,string value){Tag(key,Quote(value));}
@@ -120,6 +164,7 @@ public sealed class CifOutput {
    }
   }
   string details=(unitValid?"Formula, mass, F(000) and calculated density use the input UNIT unit-cell composition":"UNIT is absent or invalid; formula, mass, F(000) and calculated density use refined occupancies times full space-group multiplicity")+". Z is retained from ZERR ("+Num(cellZ)+"); formula_sum is the unit-cell composition divided by Z. Fractional formula atom counts are retained, without inventing a different chemical formula unit or Z. "+(differences.Count==0?"The input composition agrees with the refined atom-site composition within rounding tolerance.":(maskedExcess!=null?"Input UNIT includes additional masked-solvent stoichiometry above explicit host sites ("+string.Join("; ",differences)+").":"Composition discrepancy requiring review: "+string.Join("; ",differences)+". The input composition has not been silently rewritten."))+maskNote;
+  if(differences.Count>0&&maskedExcess==null)refinementNotes.Add("UNIT differs from refined atom sites: "+string.Join("; ",differences)+".");
   Text("_xtalrefine_formula_details",details);
   return differences.Count==0||maskedExcess!=null;
  }
@@ -396,11 +441,11 @@ public sealed class CifOutput {
  }
  void CollectionStatistics(){
   CifReflectionStatistics s=r.cifStatsPrewarmTask==null?CifReflectionStatistics.Calculate(m):r.cifStatsPrewarmTask.GetAwaiter().GetResult();Tag("_diffrn_reflns_number",s.Number.ToString(Model.CI));
-  Func<double,string> theta=s2=>s2>0&&m.Cell[0]*Math.Sqrt(s2)<=1+1e-12?Num(Math.Asin(Math.Min(1,m.Cell[0]*Math.Sqrt(s2)))*180/Math.PI):"?";
+  Func<double,string> theta=s2=>s2>0&&m.Cell[0]*Math.Sqrt(s2)<=1+1e-12?Fixed(Math.Asin(Math.Min(1,m.Cell[0]*Math.Sqrt(s2)))*180/Math.PI,3):"?";
   Tag("_diffrn_reflns_theta_min",theta(s.MinS2));Tag("_diffrn_reflns_theta_max",theta(s.MaxS2));Tag("_diffrn_reflns_theta_full",theta(s.FullS2));
   if(s.Limits!=null)for(int j=0;j<3;j++){Tag("_diffrn_reflns_limit_"+"hkl"[j]+"_min",s.Limits[j*2].ToString(Model.CI));Tag("_diffrn_reflns_limit_"+"hkl"[j]+"_max",s.Limits[j*2+1].ToString(Model.CI));}
-  Tag("_diffrn_reflns_av_unetI/netI",Num(s.RSigma));Tag("_diffrn_reflns_av_R_equivalents",Num(s.REquivalents));Tag("_diffrn_measured_fraction_theta_max",Num(s.LaueMax));Tag("_diffrn_measured_fraction_theta_full",Num(s.LaueFull));
-  Tag("_diffrn_reflns_Laue_measured_fraction_max",Num(s.LaueMax));Tag("_diffrn_reflns_Laue_measured_fraction_full",Num(s.LaueFull));Tag("_diffrn_reflns_point_group_measured_fraction_max",Num(s.PointGroupMax));Tag("_diffrn_reflns_point_group_measured_fraction_full",Num(s.PointGroupFull));
+  Tag("_diffrn_reflns_av_unetI/netI",Fixed(s.RSigma,4));Tag("_diffrn_reflns_av_R_equivalents",Fixed(s.REquivalents,4));Tag("_diffrn_measured_fraction_theta_max",Fixed(s.LaueMax,4));Tag("_diffrn_measured_fraction_theta_full",Fixed(s.LaueFull,4));
+  Tag("_diffrn_reflns_Laue_measured_fraction_max",Fixed(s.LaueMax,4));Tag("_diffrn_reflns_Laue_measured_fraction_full",Fixed(s.LaueFull,4));Tag("_diffrn_reflns_point_group_measured_fraction_max",Fixed(s.PointGroupMax,4));Tag("_diffrn_reflns_point_group_measured_fraction_full",Fixed(s.PointGroupFull,4));
   Text("_xtalrefine_diffraction_details",s.Details);
  }
  public static string SanitizeBlockName(string basename){
@@ -458,7 +503,7 @@ public sealed class CifOutput {
 
   var counts=new Dictionary<string,double>();string[] unit=Record("UNIT");bool unitValid=unit!=null&&unit.Length==m.Elements.Count+1&&Enumerable.Range(0,m.Elements.Count).All(i=>Parse(unit,i+1, -1)>=0);for(int e=0;e<m.Elements.Count;e++){string element=Symbol(m.Elements[e].Name);double count=unitValid?Parse(unit,e+1):m.Atoms.Select((a,i)=>a.Element==e?p[i*10+3]*m.Symmetry.Count:0).Sum();double old;counts.TryGetValue(element,out old);counts[element]=old+count;}double mass=0,electrons=0;bool massKnown=true,zKnown=true;foreach(var kv in counts){double weight;if(!Weights.TryGetValue(kv.Key,out weight))massKnown=false;else mass+=kv.Value*weight;int atomic=Array.IndexOf(Symbols,kv.Key=="D"?"H":kv.Key)+1;if(atomic==0)zKnown=false;electrons+=kv.Value*atomic;}
   for(int e=0;e<m.Elements.Count;e++)if(m.Elements[e].ExplicitFactor){double standard;if(Weights.TryGetValue(Symbol(m.Elements[e].Name),out standard))mass+=(m.Elements[e].ExplicitMass-standard)*(unitValid?Parse(unit,e+1):m.Atoms.Select((a,i)=>a.Element==e?p[i*10+3]*m.Symmetry.Count:0).Sum());}
-  electrons=0;for(int e=0;e<m.Elements.Count;e++){string symbol=Symbol(m.Elements[e].Name);int atomic=Array.IndexOf(Symbols,symbol=="D"?"H":symbol)+1;double count=unitValid?Parse(unit,e+1):m.Atoms.Select((a,i)=>a.Element==e?p[i*10+3]*m.Symmetry.Count:0).Sum();Match ion=Regex.Match(m.Elements[e].Name,@"(\d*)([+-])$");double charge=ion.Success?(ion.Groups[1].Value.Length==0?1:double.Parse(ion.Groups[1].Value,Model.CI))*(ion.Groups[2].Value=="+"?1:-1):0;electrons+=count*(atomic-charge);}string[] ordered=counts.Keys.OrderBy(x=>counts.ContainsKey("C")?(x=="C"?"0":x=="H"?"1":"2"+x):x,StringComparer.Ordinal).ToArray();string formula=string.Join(" ",ordered.Where(x=>counts[x]>1e-9).Select(x=>x+(Math.Abs(counts[x]/cellZ-1)<1e-8?"":(counts[x]/cellZ).ToString("G8",Model.CI))));if(cellZ>0)Text("_chemical_formula_sum",formula);else Tag("_chemical_formula_sum","?");Dictionary<string,double> maskedExcess;bool compConsistent=FormulaDetails(counts,unitValid,cellZ,out maskedExcess);string moiety=ComputeMoietyFormula(compConsistent,cellZ,maskedExcess);if(moiety!="?")Text("_chemical_formula_moiety",moiety);else Tag("_chemical_formula_moiety","?");Tag("_chemical_formula_weight",cellZ>0&&massKnown?Num(mass/cellZ):"?");Tag("_exptl_crystal_density_diffrn",massKnown?Num(mass*1.66053906660/Volume(m.Cell)):"?");Tag("_exptl_crystal_F_000",zKnown?Num(ComputeCellF000(m,p)):"?");AbsorptionResult absorption=Absorption.Calculate(m);Tag("_exptl_absorpt_coefficient_mu",Num(absorption.Mu));Text("_xtalrefine_absorption_details",absorption.Details);Tag("_exptl_absorpt_correction_type","?");Tag("_exptl_crystal_description","?");Tag("_exptl_crystal_colour","?");string[] size=Record("SIZE");double[] dimensions=new[]{Parse(size,1),Parse(size,2),Parse(size,3)};if(dimensions.All(x=>x>0)){Array.Sort(dimensions);Tag("_exptl_crystal_size_min",Num(dimensions[0]));Tag("_exptl_crystal_size_mid",Num(dimensions[1]));Tag("_exptl_crystal_size_max",Num(dimensions[2]));}else {Tag("_exptl_crystal_size_min","?");Tag("_exptl_crystal_size_mid","?");Tag("_exptl_crystal_size_max","?");}
+  electrons=0;for(int e=0;e<m.Elements.Count;e++){string symbol=Symbol(m.Elements[e].Name);int atomic=Array.IndexOf(Symbols,symbol=="D"?"H":symbol)+1;double count=unitValid?Parse(unit,e+1):m.Atoms.Select((a,i)=>a.Element==e?p[i*10+3]*m.Symmetry.Count:0).Sum();Match ion=Regex.Match(m.Elements[e].Name,@"(\d*)([+-])$");double charge=ion.Success?(ion.Groups[1].Value.Length==0?1:double.Parse(ion.Groups[1].Value,Model.CI))*(ion.Groups[2].Value=="+"?1:-1):0;electrons+=count*(atomic-charge);}string[] ordered=counts.Keys.OrderBy(x=>counts.ContainsKey("C")?(x=="C"?"0":x=="H"?"1":"2"+x):x,StringComparer.Ordinal).ToArray();string formula=string.Join(" ",ordered.Where(x=>counts[x]>1e-9).Select(x=>x+(Math.Abs(counts[x]/cellZ-1)<1e-8?"":(counts[x]/cellZ).ToString("G8",Model.CI))));if(cellZ>0)Text("_chemical_formula_sum",formula);else Tag("_chemical_formula_sum","?");Dictionary<string,double> maskedExcess;bool compConsistent=FormulaDetails(counts,unitValid,cellZ,out maskedExcess);string moiety=ComputeMoietyFormula(compConsistent,cellZ,maskedExcess);if(moiety!="?")Text("_chemical_formula_moiety",moiety);else Tag("_chemical_formula_moiety","?");Tag("_chemical_formula_weight",cellZ>0&&massKnown?Fixed(mass/cellZ,2):"?");Tag("_exptl_crystal_density_diffrn",massKnown?Fixed(mass*1.66053906660/Volume(m.Cell),3):"?");Tag("_exptl_crystal_F_000",zKnown?Num(ComputeCellF000(m,p)):"?");AbsorptionResult absorption=Absorption.Calculate(m);Tag("_exptl_absorpt_coefficient_mu",Fixed(absorption.Mu,3));Text("_xtalrefine_absorption_details",absorption.Details);Tag("_exptl_absorpt_correction_type","?");Tag("_exptl_crystal_description","?");Tag("_exptl_crystal_colour","?");string[] size=Record("SIZE");double[] dimensions=new[]{Parse(size,1),Parse(size,2),Parse(size,3)};if(dimensions.All(x=>x>0)){Array.Sort(dimensions);Tag("_exptl_crystal_size_min",Num(dimensions[0]));Tag("_exptl_crystal_size_mid",Num(dimensions[1]));Tag("_exptl_crystal_size_max",Num(dimensions[2]));}else {Tag("_exptl_crystal_size_min","?");Tag("_exptl_crystal_size_mid","?");Tag("_exptl_crystal_size_max","?");}
  }
  string TwinRefinementSummary(){
   if(m.EqualInversionDomains)return "Inversion twin, both domain fractions fixed at 0.5 (TWIN without BASF).";
@@ -488,6 +533,7 @@ public sealed class CifOutput {
    return "Refined as a "+m.TwinComponentCount.ToString(Model.CI)+"-component twin (TWIN matrix ["+matStr+"], N="+m.TwinN.ToString(Model.CI)+"); domain fractions: "+string.Join(", ",domStr)+".";
   }
   if(m.TwinExplicit&&m.FlackIndex>=0){
+   if(!diagnosticCif)return "Refined as a two-component inversion twin.";
    double fv=m.Parameters[m.FlackIndex].Value;
    double fSu=r.StandardUncertainties!=null?r.StandardUncertainties[m.FlackIndex]:double.NaN;
    return "Refined as a 2-component inversion twin (TWIN -I); BASF = "+WithSu(fv,fSu)+".";
@@ -497,7 +543,7 @@ public sealed class CifOutput {
  void Statistics(){
   Stats s=r.FinalStats;
   int restRank=r.Uncertainty!=null?r.Uncertainty.RestraintRank:m.RestraintCount;
-  if(r.Uncertainty!=null){LaueUncertaintyInfo u=r.Uncertainty;
+  if(diagnosticCif&&r.Uncertainty!=null){LaueUncertaintyInfo u=r.Uncertainty;
    Tag("_xtalrefine_requested_cycles",u.RequestedCycles.ToString(Model.CI));
    Tag("_xtalrefine_accepted_cycles",u.AcceptedCycles.ToString(Model.CI));
    if(u.RequestedCycles==0){
@@ -506,8 +552,8 @@ public sealed class CifOutput {
    }
    Text("_xtalrefine_termination_reason",u.Termination);Text("_xtalrefine_covariance_valid",r.Covariance==null?"no":"yes");
    Tag("_xtalrefine_penalty_excluded_from_variance",Num(u.ExcludedPenalty));Tag("_xtalrefine_su_active_observations",u.ObservationCount.ToString(Model.CI));Tag("_xtalrefine_su_Laue_unique",u.LaueUniqueCount.ToString(Model.CI));Tag("_xtalrefine_su_independent_parameters",u.ParameterCount.ToString(Model.CI));Tag("_xtalrefine_su_restraint_rank",u.RestraintRank.ToString(Model.CI));Tag("_xtalrefine_su_Laue_degrees_of_freedom",u.LaueDegreesOfFreedom.ToString(Model.CI));Tag("_xtalrefine_su_standard_uncertainty_multiplier",Num(u.StandardUncertaintyMultiplier));Text("_xtalrefine_su_details",u.Details);}
-  if(r.Absolute!=null){AbsoluteResult abs=r.Absolute;Tag("_refine_ls_abs_structure_Flack",abs.HasFlack?WithSu(abs.Flack,abs.FlackSu):(m.Centric?".":"?"));Tag("_refine_ls_abs_structure_Hooft",abs.HasHooft?WithSu(abs.Hooft,abs.HooftSu):(m.Centric?".":"?"));Text("_refine_ls_abs_structure_details",abs.Details);if(abs.HasParsons)Tag("_xtalrefine_parsons_quotients",abs.ParsonsQuotientCount.ToString(Model.CI));Tag("_xtalrefine_hooft_pairs",abs.Pairs.Count.ToString(Model.CI));Tag("_xtalrefine_hooft_P2_true",Num(abs.P2True));Tag("_xtalrefine_hooft_P2_false",Num(abs.P2False));Tag("_xtalrefine_hooft_P3_true",Num(abs.P3True));Tag("_xtalrefine_hooft_P3_false",Num(abs.P3False));Tag("_xtalrefine_hooft_P3_racemic_twin",Num(abs.P3Twin));}
-  Tag("_refine_ls_structure_factor_coef","Fsqd");Tag("_refine_ls_matrix_type","full");Tag("_refine_ls_number_reflns",m.RefinementReflectionCount.ToString(Model.CI));Tag("_refine_ls_number_parameters",n.ToString(Model.CI));Tag("_refine_ls_number_restraints",restRank.ToString(Model.CI));Tag("_refine_ls_R_factor_all",Num(s.R1));Tag("_refine_ls_R_factor_gt",Num(s.R1Observed));Tag("_refine_ls_wR_factor_ref",Num(s.WR2));Tag("_refine_ls_goodness_of_fit_ref",Num(s.GooF));Tag("_refine_ls_restrained_S_all",Num(s.RestrainedGooF));Tag("_refine_ls_shift/su_max",Num(r.MaxShiftOverSu));Tag("_refine_ls_shift/su_mean",Num(r.MeanShiftOverSu));Tag("_refine_ls_weighting_scheme","calc");b.AppendLine("_refine_ls_weighting_details\n"+Quote(m.CustomWeightP?string.Format(Model.CI,@"w=1/[\s^2^(Fo^2^)+({0:G6}P)^2^+{1:G6}P] where P={2:G9}max(Fo^2^,0)+{3:G9}Fc^2^",m.WeightA,m.WeightB,m.WeightF,1-m.WeightF):WeightingDetails(m.WeightA,m.WeightB)));
+  if(r.Absolute!=null){AbsoluteResult abs=r.Absolute;Tag("_refine_ls_abs_structure_Flack",abs.HasFlack?WithSu(abs.Flack,abs.FlackSu):(m.Centric?".":"?"));Tag("_refine_ls_abs_structure_Hooft",abs.HasHooft?WithSu(abs.Hooft,abs.HooftSu):(m.Centric?".":"?"));Text("_refine_ls_abs_structure_details",!diagnosticCif&&m.TwinExplicit&&m.FlackIndex>=0?"Full-matrix refinement of the inversion twin fraction.":abs.Details);if(abs.HasParsons)Tag("_xtalrefine_parsons_quotients",abs.ParsonsQuotientCount.ToString(Model.CI));Tag("_xtalrefine_hooft_pairs",abs.Pairs.Count.ToString(Model.CI));Tag("_xtalrefine_hooft_P2_true",Num(abs.P2True));Tag("_xtalrefine_hooft_P2_false",Num(abs.P2False));Tag("_xtalrefine_hooft_P3_true",Num(abs.P3True));Tag("_xtalrefine_hooft_P3_false",Num(abs.P3False));Tag("_xtalrefine_hooft_P3_racemic_twin",Num(abs.P3Twin));}
+  Tag("_refine_ls_structure_factor_coef","Fsqd");Tag("_refine_ls_matrix_type","full");Tag("_refine_ls_number_reflns",m.RefinementReflectionCount.ToString(Model.CI));Tag("_refine_ls_number_parameters",n.ToString(Model.CI));Tag("_refine_ls_number_restraints",restRank.ToString(Model.CI));Tag("_refine_ls_R_factor_all",Fixed(s.R1,4));Tag("_refine_ls_R_factor_gt",Fixed(s.R1Observed,4));Tag("_refine_ls_wR_factor_ref",Fixed(s.WR2,4));Tag("_refine_ls_goodness_of_fit_ref",Fixed(s.GooF,3));Tag("_refine_ls_restrained_S_all",Fixed(s.RestrainedGooF,3));Tag("_refine_ls_shift/su_max",Num(r.MaxShiftOverSu));Tag("_refine_ls_shift/su_mean",Num(r.MeanShiftOverSu));Tag("_refine_ls_weighting_scheme","calc");b.AppendLine("_refine_ls_weighting_details\n"+Quote(m.CustomWeightP?string.Format(Model.CI,@"w=1/[\s^2^(Fo^2^)+({0:G6}P)^2^+{1:G6}P] where P={2:G9}max(Fo^2^,0)+{3:G9}Fc^2^",m.WeightA,m.WeightB,m.WeightF,1-m.WeightF):WeightingDetails(m.WeightA,m.WeightB)));
   if(m.ExtinctionIndex<0){
    Text("_xtalrefine_weighting_details",(m.CustomWeightP?"The weighting expression uses P=f max(Fo^2,0)+(1-f)Fc^2 with f="+m.WeightF.ToString("G15",Model.CI)+". ":"The weighting expression uses P=[max(Fo^2,0)+2Fc^2]/3. ")+"The numerical WGHT values shown are those used in the final refinement. WGHT b is defined on the absolute structure-factor scale. For stored raw intensities with Fc(raw)^2=k^2*|F(model)|^2, the equivalent raw denominator contains b*k^2*P(raw).");
    Tag("_refine_ls_extinction_method","none");
@@ -520,13 +566,31 @@ public sealed class CifOutput {
   }
   var choices=m.Notices.Where(t=>t.StartsWith("WARNING: EXYZ ")||t.StartsWith("WARNING: EADP ")||
     t.StartsWith("WARNING: HKLF 4 with ")||t.StartsWith("WARNING: NEUT plus ")).ToArray();
-  if(choices.Length!=0)Text("_xtalrefine_input_cautions",string.Join(" ",choices));
+  if(choices.Length!=0&&diagnosticCif)Text("_xtalrefine_input_cautions",string.Join(" ",choices));
   if(m.NeutronProbe)Text("_xtalrefine_nuclear_density_details","NEUT nuclear F(000) in fm. Difference map and peaks in fm/A^3. Inspect isotope abundances and any supplied DISP corrections.");
-  Tag("_refine_diff_density_max",r.Map==null?"?":Num(r.Map.Maximum));Tag("_refine_diff_density_min",r.Map==null?"?":Num(r.Map.Minimum));Tag("_refine_diff_density_rms",r.Map==null?"?":Num(r.Map.Rms));Tag("_reflns_number_total",m.Reflections.Count.ToString(Model.CI));Tag("_reflns_number_gt",m.Reflections.Count(q=>q.Observed>2*q.Sigma).ToString(Model.CI));Text("_reflns_threshold_expression","I > 2u(I)");double min=m.Reflections.Min(q=>q.S2),max=m.Reflections.Max(q=>q.S2);Tag("_reflns_d_resolution_high",Num(1/(2*Math.Sqrt(max))));Tag("_reflns_d_resolution_low",Num(1/(2*Math.Sqrt(min))));CollectionStatistics();
-  Atom[] hs=m.Atoms.Where(a=>Model.HydrogenSymbol(Symbol(m.Elements[a.Element].Name))).ToArray();Tag("_refine_ls_hydrogen_treatment",hs.Length==0?"noref":hs.All(a=>a.RidingParent>=0)?"constr":hs.All(a=>a.RidingParent<0&&a.UParent>=0)?"refxyz":hs.Any(a=>a.RidingParent>=0||a.UParent>=0)?"mixed":"refall");Tag("_atom_sites_solution_hydrogens",hs.Length>0&&hs.All(a=>a.RidingParent>=0)?"geom":"?");Text("_reflns_special_details",m.ReflectionSelectionDetails());
+  Tag("_refine_diff_density_max",r.Map==null?"?":Fixed(r.Map.Maximum,3));Tag("_refine_diff_density_min",r.Map==null?"?":Fixed(r.Map.Minimum,3));Tag("_refine_diff_density_rms",r.Map==null?"?":Fixed(r.Map.Rms,3));Tag("_reflns_number_total",m.Reflections.Count.ToString(Model.CI));Tag("_reflns_number_gt",m.Reflections.Count(q=>q.Observed>2*q.Sigma).ToString(Model.CI));Text("_reflns_threshold_expression","I > 2u(I)");double min=m.Reflections.Min(q=>q.S2),max=m.Reflections.Max(q=>q.S2);Tag("_reflns_d_resolution_high",Num(1/(2*Math.Sqrt(max))));Tag("_reflns_d_resolution_low",Num(1/(2*Math.Sqrt(min))));CollectionStatistics();
+  Atom[] hs=m.Atoms.Where(a=>Model.HydrogenSymbol(Symbol(m.Elements[a.Element].Name))).ToArray();Tag("_refine_ls_hydrogen_treatment",hs.Length==0?"noref":hs.All(a=>a.RidingParent>=0)?"constr":hs.All(a=>a.RidingParent<0&&a.UParent>=0)?"refxyz":hs.Any(a=>a.RidingParent>=0||a.UParent>=0)?"mixed":"refall");Tag("_atom_sites_solution_hydrogens",hs.Length>0&&hs.All(a=>a.RidingParent>=0)?"geom":"?");WriteReflectionNotes();
   string twinSummary=TwinRefinementSummary();
   if(!string.IsNullOrEmpty(twinSummary))Text("_xtalrefine_twin_details",twinSummary);
-  Text("_refine_special_details","[XTR_REFINEMENT_DETAILS_BEGIN]\n"+(m.SwatIndex>=0?m.SwatLine()+" diffuse solvent model.\n":"")+(r.Uncertainty==null?"":r.Uncertainty.Termination+". "+r.Uncertainty.EvaluationNote)+(r.Covariance==null?"WARNING: parameter covariance unavailable. ":"")+(!string.IsNullOrEmpty(twinSummary)?twinSummary+" ":"")+"Difference Fourier coefficients use q*(Fo-Fc), q=Fc^4/(Fc^4+4*sigma(Fo^2)^2), after anomalous correction and variance merging. This noise attenuation is independent of least-squares WGHT. Peak/hole heights are evaluated from these coefficients; RMS uses the full-cell grid. Independent refinement on F-squared using "+r.Backend+". "+(m.HasAbIn?"ABIN solvent masking active ("+(m.FabOrigin??"FAB")+"): fixed partial structure factors F_fab from the companion .fab file are added coherently to F_model across all symmetry equivalents, Friedel mates, extinction corrections and difference-Fourier maps, keeping measured intensities unmodified. ":"")+"When EXTI is active, empirical isotropic extinction (1+0.001*x*|F|^2*lambda^3/sin(2*theta))^-1/2 enters least-squares intensities, analytical derivatives, non-negative active-set refinement and full-matrix covariance. SADI uses explicit unwrapped atom images and independent contrasts equivalent to all pairwise distance-difference equations; restraint counts use n-1 independent equations per distance group. Distinct overlapping SADI groups retain separate means and weights; shared-pair contributions add and the effective Jacobian rank is computed globally. EXYZ/EADP share independent parameters exactly. SIMU applies the stated sigma once to each of six independent Cartesian Uij components; ISOR uses the rotationally invariant trace-free tensor norm; DELU uses bond-projected tensors; RIGU applies separate longitudinal and transverse terms. The DELU and RIGU frame and linked riding Uiso are held within each trial and refreshed between cycles. For unrestrained inversion twins initially outside the physical fraction range, the full parent-Ueq derivative is retained. ADP connectivity is generated from the input model and remains fixed within each refinement invocation. With empirical WGHT, the mean weighted squared reflection residual from the initial or last accepted step sets the restraint variance multiplier for the next cycle. An initial weighted RMS above 10 retains the input scale for the first step. Sigma-only weights keep the absolute scale. When available, standard uncertainties use the independent-parameter covariance with Laue-unique effective degrees of freedom, including Friedel merging for the uncertainty count; ordinary reflection GooF remains based on active observation count. See _xtalrefine_su_details for counts, variance scaling and limitations. Cell uncertainty propagation follows the metric symmetry of this setting (see _geom_special_details). Riding, stretching, rotating and 3D rigid-body AFIX constraints enter analytical derivatives and covariance propagation. Positive and negative PART numbers control connectivity; negative PART suppresses special-position constraints and non-direct symmetry/lattice bonds; SIMU may restrain close alternative positions across PARTs. Disorder group numbers reproduce PART; assembly correlations are unassigned (?). Unknown experimental collection and absorption metadata are not inferred. Collection completeness is calculated from the supplied HKL indices. Complete experimental metadata in Olex2 before publication.\n[XTR_REFINEMENT_DETAILS_END]");
+  if(!string.IsNullOrEmpty(twinSummary))refinementNotes.Insert(0,twinSummary);
+  if(m.SwatIndex>=0)refinementNotes.Add(m.SwatLine()+" diffuse solvent model.");
+  if(r.Covariance==null)refinementNotes.Add("Parameter covariance unavailable.");
+  if(r.Uncertainty!=null&&r.Uncertainty.Termination!="shift_tests_passed")
+   refinementNotes.Add("Refinement status: "+r.Uncertainty.Termination.Replace('_',' ')+".");
+  refinementNotes.AddRange(choices);
+  if(refinementNotes.Count==0)Tag("_refine_special_details","?");
+  else Text("_refine_special_details",string.Join(" ",refinementNotes));
+ }
+ void WriteReflectionNotes(){
+  var notes=new List<string>();
+  if(m.HasAbIn)notes.Add("Structure factors include the solvent contribution from the FAB file.");
+  if(m.ExcludedInputCount>0)notes.Add(m.ExcludedInputCount+" input observations excluded.");
+  int floored=m.ClippedReflectionCount+m.ClippedMergedReflectionCount;
+  if(floored>0)notes.Add("An intensity floor was applied to "+floored+" reflections.");
+  if(m.Reflections.Count!=m.RefinementReflectionCount)
+   notes.Add((m.Reflections.Count-m.RefinementReflectionCount)+" reflections had zero refinement weight.");
+  if(notes.Count==0)Tag("_reflns_special_details","?");
+  else Text("_reflns_special_details",string.Join(" ",notes));
  }
  void SolventMaskMetadata(){
   if(!m.HasAbIn||m.MaskCifMetadata==null)return;
@@ -560,7 +624,16 @@ public sealed class CifOutput {
    else Tag("_smtbx_masks_special_details","?");
   }
  }
- void Atoms(){b.AppendLine("loop_\n_atom_type_symbol\n_atom_type_scat_dispersion_real\n_atom_type_scat_dispersion_imag\n_atom_type_scat_source");foreach(Element e in m.Elements){b.AppendLine(Quote(e.SfacLabel)+" "+Num(e.Fp)+" "+Num(e.Fpp));b.AppendLine(Quote(string.IsNullOrEmpty(e.DispersionSource)?"International Tables Vol C Tables 4.2.6.8 and 6.1.1.4":e.DispersionSource));}b.AppendLine("loop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n_atom_site_U_iso_or_equiv\n_atom_site_adp_type\n_atom_site_occupancy\n_atom_site_site_symmetry_order\n_atom_site_calc_flag\n_atom_site_refinement_flags_posn\n_atom_site_refinement_flags_adp\n_atom_site_constraints\n_atom_site_calc_attached_atom\n_atom_site_disorder_assembly\n_atom_site_disorder_group");double[] eq=m.UeqCoefficients();for(int i=0;i<m.Atoms.Count;i++){Atom a=m.Atoms[i];var row=new List<string>{Quote(a.Name),Quote(m.Elements[a.Element].SfacLabel)};for(int j=0;j<3;j++)row.Add(WithSu(p[i*10+j],(a.RidingParent>=0||a.AfixFixedXyz)?0:SlotSu(i*10+j)));double u=p[i*10+4];if(!a.Isotropic){u=0;for(int j=0;j<6;j++)u+=eq[j]*p[i*10+4+j];}row.Add(WithSu(u,(a.UParent>=0||a.AfixFixedSofU)?0:UeqSu(i)));row.Add(a.Isotropic?"Uiso":"Uani");row.Add(WithSu(p[i*10+3]*m.SiteOrders[i],SlotSu(i*10+3)*m.SiteOrders[i]));row.Add(m.SiteOrders[i].ToString(Model.CI));row.Add(a.RidingParent>=0?"calc":"d");string flags=(m.HasPositionalRestraint(i,p)?"D":"")+(a.RidingParent>=0?"R":"")+(a.RigidGroup>=0?"G":"")+(m.SiteOrders[i]>1?"S":"");row.Add(flags.Length==0?".":flags);row.Add(m.HasAdpRestraint(i)?(m.SiteOrders[i]>1&&!a.Isotropic?"TU":"U"):(m.SiteOrders[i]>1&&!a.Isotropic?"T":"."));var constraints=new List<string>();string exact=m.ExactConstraintDescription(i);if(exact.Length>0)constraints.Add(exact);if(m.SiteOrders[i]>1)constraints.Add("site symmetry order "+m.SiteOrders[i]);if(a.RigidGroup>=0)constraints.Add(a.IsRigidPivot?("rigid-group pivot (AFIX "+m.RigidGroups[a.RigidGroup].Code+")"):("rigid group on "+m.Atoms[m.RigidGroups[a.RigidGroup].Pivot].Name));if(a.RidingParent>=0)constraints.Add("riding on "+m.Atoms[m.CoordinateRidingParent(i)].Name);if(a.UParent>=0)constraints.Add("Uiso="+Num(a.UMultiplier)+"*Ueq("+m.Atoms[a.UParent].Name+")");if(a.Anchor.Any(x=>x)||a.AfixFixedXyz)constraints.Add("coordinates fixed");row.Add(constraints.Count==0?".":Quote(string.Join("; ",constraints)));row.Add(a.RidingParent>=0?Quote(m.Atoms[m.CoordinateRidingParent(i)].Name):".");row.Add(a.Part==0?".":"?");row.Add(a.Part==0?".":a.Part.ToString(Model.CI));Row(row);}
+ void Atoms(){b.AppendLine("loop_\n_atom_type_symbol\n_atom_type_scat_dispersion_real\n_atom_type_scat_dispersion_imag\n_atom_type_scat_source");
+  // PLATON can miss the following atom sites if a quoted scattering source starts on a new line.
+  foreach(Element e in m.Elements){
+   string source=Quote(string.IsNullOrEmpty(e.DispersionSource)?"International Tables Vol C Tables 4.2.6.8 and 6.1.1.4":e.DispersionSource);
+   b.Append(Quote(e.SfacLabel)+" "+Num(e.Fp)+" "+Num(e.Fpp));
+   // Semicolon text fields already begin with a newline and must start in column one.
+   if(!source.StartsWith("\n",StringComparison.Ordinal))b.Append(' ');
+   b.AppendLine(source);
+  }
+  b.AppendLine("loop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n_atom_site_U_iso_or_equiv\n_atom_site_adp_type\n_atom_site_occupancy\n_atom_site_site_symmetry_order\n_atom_site_calc_flag\n_atom_site_refinement_flags_posn\n_atom_site_refinement_flags_adp\n_atom_site_constraints\n_atom_site_calc_attached_atom\n_atom_site_disorder_assembly\n_atom_site_disorder_group");double[] eq=m.UeqCoefficients();for(int i=0;i<m.Atoms.Count;i++){Atom a=m.Atoms[i];var row=new List<string>{Quote(a.Name),Quote(m.Elements[a.Element].SfacLabel)};for(int j=0;j<3;j++)row.Add(WithSu(p[i*10+j],(a.RidingParent>=0||a.AfixFixedXyz)?0:SlotSu(i*10+j)));double u=p[i*10+4];if(!a.Isotropic){u=0;for(int j=0;j<6;j++)u+=eq[j]*p[i*10+4+j];}row.Add(WithSu(u,(a.UParent>=0||a.AfixFixedSofU)?0:UeqSu(i)));row.Add(a.Isotropic?"Uiso":"Uani");row.Add(WithSu(p[i*10+3]*m.SiteOrders[i],SlotSu(i*10+3)*m.SiteOrders[i]));row.Add(m.SiteOrders[i].ToString(Model.CI));row.Add(a.RidingParent>=0?"calc":"d");string flags=(m.HasPositionalRestraint(i,p)?"D":"")+(a.RidingParent>=0?"R":"")+(a.RigidGroup>=0?"G":"")+(m.SiteOrders[i]>1?"S":"");row.Add(flags.Length==0?".":flags);row.Add(m.HasAdpRestraint(i)?(m.SiteOrders[i]>1&&!a.Isotropic?"TU":"U"):(m.SiteOrders[i]>1&&!a.Isotropic?"T":"."));var constraints=new List<string>();string exact=m.ExactConstraintDescription(i);if(exact.Length>0)constraints.Add(exact);if(m.SiteOrders[i]>1)constraints.Add("site symmetry order "+m.SiteOrders[i]);if(a.RigidGroup>=0)constraints.Add(a.IsRigidPivot?("rigid-group pivot (AFIX "+m.RigidGroups[a.RigidGroup].Code+")"):("rigid group on "+m.Atoms[m.RigidGroups[a.RigidGroup].Pivot].Name));if(a.RidingParent>=0)constraints.Add("riding on "+m.Atoms[m.CoordinateRidingParent(i)].Name);if(a.UParent>=0)constraints.Add("Uiso="+Num(a.UMultiplier)+"*Ueq("+m.Atoms[a.UParent].Name+")");if(a.Anchor.Any(x=>x)||a.AfixFixedXyz)constraints.Add("coordinates fixed");row.Add(constraints.Count==0?".":Quote(string.Join("; ",constraints)));row.Add(a.RidingParent>=0?Quote(m.Atoms[m.CoordinateRidingParent(i)].Name):".");row.Add(a.Part==0?".":"?");row.Add(a.Part==0?".":a.Part.ToString(Model.CI));Row(row);}
   if(m.Atoms.Any(a=>!a.Isotropic)){b.AppendLine("loop_\n_atom_site_aniso_label\n_atom_site_aniso_U_11\n_atom_site_aniso_U_22\n_atom_site_aniso_U_33\n_atom_site_aniso_U_23\n_atom_site_aniso_U_13\n_atom_site_aniso_U_12");for(int i=0;i<m.Atoms.Count;i++)if(!m.Atoms[i].Isotropic){var uRow=new List<string>(7){Quote(m.Atoms[i].Name)};for(int j=4;j<10;j++)uRow.Add(WithSu(p[i*10+j],SlotSu(i*10+j)));Row(uRow);}}
  }
  public static int ShelxChecksum(string text){
@@ -694,7 +767,9 @@ public sealed class CifOutput {
  // Header, geometry and atom loops read the final model and do not depend
  // on the RES writer. Synchronize just before embedding its exact text.
  internal static void Write(string basename,Model model,Refiner refiner,string prebuiltResText,System.Threading.Tasks.Task<string[]> pendingRes){
-  var writer=new CifOutput(model,refiner);writer.Header(basename);writer.Statistics();writer.SolventMaskMetadata();writer.Atoms();writer.Geometry();
+  var writer=new CifOutput(model,refiner);writer.ReadExperiment(basename);writer.Header(basename);
+  foreach(var item in writer.experiment)writer.b.AppendLine(item.Key+" "+item.Value);
+  writer.Statistics();writer.SolventMaskMetadata();writer.Atoms();writer.Geometry();
   string[] acta=writer.Record("ACTA");
   bool includeArchive=acta==null||!acta.Skip(1).Any(x=>x.Equals("NOHKL",StringComparison.OrdinalIgnoreCase));
   using(var sw=new StreamWriter(basename+".cif",false,new UTF8Encoding(false),65536)){

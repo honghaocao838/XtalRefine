@@ -147,7 +147,7 @@ public static class TwinGeometryTests {
   Model rt=Model.Read(gpuStem+"_out.res",gpuStem+".hkl",0,false,gpuStem+".fab");
   Check(rt.IsMultiDomainTwin&&rt.TwinComponentCount==3&&Math.Abs(rt.Parameters[rt.BasfParameterIndices[0]].Value-b1)<1e-11,"3-domain TWIN/BASF round-trips through .res");
   string cifTxt=File.ReadAllText(gpuStem+"_out.cif");
-  Check(cifTxt.Contains("_xtalrefine_twin_details")&&cifTxt.Contains("Refined as a 3-component twin"),"CIF records 3-component twin details");
+  Check(cifTxt.Contains("_refine_special_details")&&cifTxt.Contains("Refined as a 3-component twin"),"CIF records 3-component twin details");
  }
 
  // 2. Pseudo-merohedral non-orthogonal TWIN (1 0 0.5 0 -1 0 0 0 -1) and optional FCF recreation
@@ -399,8 +399,8 @@ public static class TwinGeometryTests {
 
   string cif=File.ReadAllText(gStem+"_out.cif");
   Check(cif.Contains("\n_geom_torsion\n")&&!cif.Contains("_geom_torsion_angle"),"CIF uses official coreCIF 2.4.5 _geom_torsion tag");
-  Check(cif.Contains("\n_geom_hbond_distance_DA\n")&&cif.Contains("_geom_special_details")&&cif.Contains("_xtalrefine_mpla_details"),
-   "CIF emits _geom_hbond_*, _geom_special_details and _xtalrefine_mpla_details");
+  Check(cif.Contains("\n_geom_hbond_distance_DA\n")&&cif.Contains("_geom_special_details")&&cif.Contains("Least-squares planes (x,y,z in crystal coordinates)"),
+   "CIF emits _geom_hbond_*, _geom_special_details and plane summary");
  }
 
  // 5. Strict validation of illegal TWIN / HKLF 5 / CONF / HTAB / MPLA combinations

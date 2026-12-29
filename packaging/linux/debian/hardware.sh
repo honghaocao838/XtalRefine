@@ -75,7 +75,7 @@ blas_pair() {
 }
 
 cpu=$(cpu_model)
-printf 'XtalRefine GPU 1.0.3 (Linux %s, package @VERSION@) | CPU: %s\n' "$arch" "${cpu:-unknown}"
+printf 'XtalRefine GPU 1.0.4 (Linux %s, package @VERSION@) | CPU: %s\n' "$arch" "${cpu:-unknown}"
 gpu_rows | classify
 if blas_pair; then
     echo 'System CUDA 12 cuBLAS + cuBLASLt files detected. Runtime loading is untested.'

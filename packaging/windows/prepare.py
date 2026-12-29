@@ -21,8 +21,8 @@ def checked(path, digest):
         sys.exit('Use the published 1.0.3 base setup and the checked next-build DLL.')
     return data
 
-setup = checked(sys.argv[2], (here/'SHA256SUMS.txt').read_text()[:64])
-dll = checked(sys.argv[3], 'f433bbf2d7edc8c9572b3d230ce9396c0f524f21b04623313c905b9ef36958cc')
+setup = checked(sys.argv[2], '68496df3e7cd1757f8dbb334f557c37e6bcc189b9729b45127d985621da83239')
+dll = checked(sys.argv[3], 'd1eb93d1169ae58497b6231a8dd55f23f5cde809486e836eb3d2a825e7e77141')
 start = setup.index(b'PK\x03\x04')
 digest = '6580e6e3b6b011ca5bf300742a7e404012759449c982ac76566c5d9ed8dc22ee'
 size = 46732222
@@ -34,5 +34,5 @@ shutil.copytree(bridge, stage/'src/bridge', ignore=shutil.ignore_patterns('__pyc
 (stage/'engine.zip').write_bytes(setup[start:start+size])
 with zipfile.ZipFile(stage/'engine.zip') as archive:
     (stage/'src/XtrProbe.exe').write_bytes(archive.read('XtrProbe.exe'))
-(stage/'src/prefix.bin').write_bytes(dll[:1300620])
-(stage/'src/suffix.bin').write_bytes(dll[52300620:])
+(stage/'src/prefix.bin').write_bytes(dll[:1299980])
+(stage/'src/suffix.bin').write_bytes(dll[52299980:])

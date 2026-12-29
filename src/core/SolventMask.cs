@@ -19,7 +19,7 @@ public sealed class ParsedMaskCifMetadata {
  public readonly List<MaskVoidEntry> Voids=new List<MaskVoidEntry>();
 }
 public static class SolventMaskCifParser {
- static List<string> TokenizeCif(string text){
+ internal static List<string> TokenizeCif(string text){
   var tokens=new List<string>();
   if(string.IsNullOrEmpty(text))return tokens;
   string norm=text.Replace("\r\n","\n").Replace('\r','\n');

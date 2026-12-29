@@ -1,7 +1,7 @@
 #!/bin/sh
 # A failed or unavailable driver must never prevent package configuration.
 [ "${1:-}" = configure ] || exit 0
-printf '%s\n' 'Installed XtalRefine GPU 1.0.3 (@VERSION@) for Linux @ARCH@, application @APP@.'
+printf '%s\n' 'Installed XtalRefine GPU 1.0.4 (@VERSION@) for Linux @ARCH@, application @APP@.'
 if [ -n "${DPKG_ROOT:-}" ]; then
     echo 'Staged installation. Run xtalrefine-hardware on the target system.'
     exit 0

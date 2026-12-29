@@ -8,13 +8,13 @@ using System.Threading.Tasks;
 [assembly: System.Reflection.AssemblyTitle("XtalRefine")]
 [assembly: System.Reflection.AssemblyProduct("XtalRefine")]
 [assembly: System.Reflection.AssemblyDescription("Full-matrix least-squares refinement of single-crystal structures")]
-[assembly: System.Reflection.AssemblyVersion("1.0.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.3.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.4.0")]
 [assembly: System.Reflection.AssemblyInformationalVersion(XtalRefine.Program.Version)]
 
 namespace XtalRefine {
 public static class Program {
- public const string Version="1.0.3";
+ public const string Version="1.0.4";
 #if NET8_0_OR_GREATER
  static string Platform => (OperatingSystem.IsWindows()?"Windows":"Linux")+" x64 portable";
 #elif XTR_SM75

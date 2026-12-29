@@ -29,4 +29,4 @@ for path in (repo/"src/gpu").glob("*.cs"):
 shutil.copyfile(repo/"integrations/olex2/LICENSE.txt", out/"LICENSE.txt")
 shutil.copyfile(here/"README.md", out/"platform/PACKAGE.md")
 pack = out/"platform/pack.py"
-pack.write_text(pack.read_text().replace("XtalRefine-portable-3.1-", "XtalRefine-GPU-1.0.3-"))
+pack.write_text(pack.read_text().replace("XtalRefine-portable-3.1-", "XtalRefine-GPU-1.0.4-"))
