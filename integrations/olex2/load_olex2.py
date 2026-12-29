@@ -22,8 +22,8 @@ def _xtr_load():
     exe = _xtr_os.path.join(_xtr_os.path.dirname(root), 'XtalRefine.exe')
     check = _xtr_sp.run([exe, '--version'], cwd=root, timeout=15, stdout=_xtr_sp.PIPE,
                         stderr=_xtr_sp.STDOUT, creationflags=getattr(_xtr_sp, 'CREATE_NO_WINDOW', 0))
-    if check.returncode or check.stdout.strip() != b'XtalRefine 1.0.4':
-        raise RuntimeError('Expected XtalRefine 1.0.4 at ' + exe)
+    if check.returncode or check.stdout.strip() != b'XtalRefine 1.0.5':
+        raise RuntimeError('Expected XtalRefine 1.0.5 at ' + exe)
     for key in ('xtalrefine', 'xtalrefine_cif', 'xtalrefine_results',
                 'xtalrefine_peaks', 'xtalrefine_reflections', 'xtalrefine_mask', 'xtalrefine_workflow'):
         previous = _xtr_sys.modules.get(key)

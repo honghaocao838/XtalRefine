@@ -1,6 +1,6 @@
 Academic Software License v1.0 (ASL)
 
-XtalRefine GPU 1.0.4
+XtalRefine GPU 1.0.5
 Copyright (c) 2026 XtalRefine GPU contributors
 
 This release is distributed under the Academic Software License v1.0

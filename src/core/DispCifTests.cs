@@ -282,6 +282,13 @@ END
  }
  static string RunChecks(string directory,ShelxlCheck external){
   passCount=0;
+  Check(CifOutput.ShiftRatio(3.47719980721E-07)=="0.000"&&CifOutput.ShiftRatio(9.47431775551E-08)=="0.000","Converged shift ratios use fixed decimals");
+  Check(CifOutput.ShiftRatio(3.477)=="3.477"&&CifOutput.ShiftRatio(double.NaN)=="?","Large and unavailable shifts remain visible");
+  foreach(double limit in new[]{0.05,0.10,0.20}){
+   Check(double.Parse(CifOutput.ShiftRatio(limit),Model.CI)==limit,"Exact shift threshold stays unchanged");
+   foreach(double v in new[]{limit+0.0001,Math.BitIncrement(limit),-limit-0.0001})
+    Check(Math.Abs(double.Parse(CifOutput.ShiftRatio(v),Model.CI))>limit,"Rounding preserves shift alerts");
+  }
   VerifyBuiltInDispersion();
   VerifyShelxChecksum();
   using(var gpu=new Gpu()){

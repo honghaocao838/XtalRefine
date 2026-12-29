@@ -12,17 +12,17 @@ Windows 用户可以直接在 Olex2 中精修。Windows 和 Linux 都提供命�
 
 | 平台 | 安装包 | 升级包或免安装版 |
 |---|---|---|
-| Windows x64 · 1.0.4（20261229） | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-Setup-x64.exe) | [Update 1.0.3 / 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-Update-x64.exe) |
-| Linux x64 · 1.0.4（20261229） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/xtalrefine-portable_1.0.4-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-linux-x64.tar.gz) |
-| Linux ARM64 · 1.0.4（20261229） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/xtalrefine-portable_1.0.4-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/XtalRefine-GPU-1.0.4-linux-arm64.tar.gz) |
+| Windows x64 · 1.0.5（20261229） | [Setup](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/XtalRefine-GPU-1.0.5-Setup-x64.exe) | [Update 1.0.3–1.0.4 / 3.1–3.3.5](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/XtalRefine-GPU-1.0.5-Update-x64.exe) |
+| Linux x64 · 1.0.5（20261229） | [amd64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/xtalrefine-portable_1.0.5-1_amd64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/XtalRefine-GPU-1.0.5-linux-x64.tar.gz) |
+| Linux ARM64 · 1.0.5（20261229） | [arm64.deb](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/xtalrefine-portable_1.0.5-1_arm64.deb) | [tar.gz](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/XtalRefine-GPU-1.0.5-linux-arm64.tar.gz) |
 
-[Windows SHA-256](packaging/windows/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.4/SHA256SUMS-linux.txt)
+[Windows SHA-256](packaging/windows/SHA256SUMS.txt) · [Linux SHA-256](https://github.com/honghaocao838/XtalRefine/releases/download/v1.0.5/SHA256SUMS-linux.txt)
 
 ## 快速开始
 
 **Windows 与 Olex2**
 
-1. 关闭 Olex2。首次安装运行 **Setup**，从 1.0.3 或 3.1 至 3.3.5 升级运行 **Update**。
+1. 关闭 Olex2。首次安装运行 **Setup**，从 1.0.3、1.0.4 或 3.1 至 3.3.5 升级运行 **Update**。
 2. 显卡检测通过后，从列表选择 Olex2，或浏览到 olex2.exe。切换目录时会移除旧启动项，修改前自动备份。受保护的目录需要管理员授权。
 3. 重新打开 Olex2，载入结构，在 **Work → Refine** 中选择 **XtalRefine**。
 
@@ -62,7 +62,7 @@ Olex2 默认将 CSV 放入项目的 `olex2/XtalRefine` 或 `XtalRefine` 子目�
 在 Debian 或 Ubuntu 上，从下载目录运行以下命令安装并检查 GPU 环境。
 
 ```sh
-sudo apt install "./xtalrefine-portable_1.0.4-1_$(dpkg --print-architecture).deb"
+sudo apt install "./xtalrefine-portable_1.0.5-1_$(dpkg --print-architecture).deb"
 xtalrefine --doctor
 ```
 

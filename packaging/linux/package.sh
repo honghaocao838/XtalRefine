@@ -20,5 +20,5 @@ fi
 echo "$sum  $tarball" | sha256sum -c -
 tar -xzf "$tarball" -C "$work" --wildcards "$base/.dotnet/*"
 python3 "$work/platform/pack.py" "${args[@]}" --runtime "$work/$base/.dotnet" --out "$out"
-file="$out/XtalRefine-GPU-1.0.4-linux-$arch.tar.gz"
+file="$out/XtalRefine-GPU-1.0.5-linux-$arch.tar.gz"
 python3 packaging/linux/debian/build.py "$out" --out "$out" --arch "$deb" --sha256 "$(sha256sum "$file" | cut -d' ' -f1)"

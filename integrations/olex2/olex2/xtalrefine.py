@@ -36,7 +36,7 @@ reflection_reports = importlib.reload(reflection_reports)
 import xtalrefine_mask as solvent_mask
 solvent_mask = importlib.reload(solvent_mask)
 
-VERSION = '1.0.4'
+VERSION = '1.0.5'
 # Portable 3.1 retains the original version in RES and reflection summaries.
 RESULT_VERSION = VERSION
 _BACKEND = 'gpu'
@@ -1557,15 +1557,15 @@ def install_program():
     if name not in registry.programs:
         program = ep.Program(name=name, program_type='refinement',
                              author='XtalRefine contributors',
-                             reference='XtalRefine 1.0.4 full-matrix least-squares refinement engine',
-                             brief_reference='XtalRefine 1.0.4',
+                             reference='XtalRefine 1.0.5 full-matrix least-squares refinement engine',
+                             brief_reference='XtalRefine 1.0.5',
                              execs=[_EXECUTABLE], phil_entry_name='ShelXL')
         method = copy.copy(registry.programs['ShelXL'].methods['Least Squares'])
         program.addMethod(method)
         registry.addProgram(program)
     # A hot reload must refresh the citations of an already registered program.
-    registry.programs[name].reference = 'XtalRefine 1.0.4 full-matrix least-squares refinement engine'
-    registry.programs[name].brief_reference = 'XtalRefine 1.0.4'
+    registry.programs[name].reference = 'XtalRefine 1.0.5 full-matrix least-squares refinement engine'
+    registry.programs[name].brief_reference = 'XtalRefine 1.0.5'
     _install_program_migration(olexex)
     cif_metadata.install(OV)
     reflection_reports.install(OV)
@@ -1610,7 +1610,7 @@ def install_program():
             OV.SetControlValue('SET_snum_refinement_PROGRAM', selected)
         except RuntimeError:
             pass  # Startup can precede creation of the HTML control.
-    print('XtalRefine 1.0.4 registered. Use spy.xtr.output() for the full log.')
+    print('XtalRefine 1.0.5 registered. Use spy.xtr.output() for the full log.')
     _emit_line('Backend = %s, CSV mode = %s. Use spy.xtr.device() and spy.xtr.audit(normal/on/off).' %
           (_BACKEND, _CSV_MODE))
     if _BACKEND == 'gpu':
